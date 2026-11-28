@@ -1,0 +1,1133 @@
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#0A0B0E" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Sino" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+<title>Sino — timer de boxe</title>
+<script defer src="https://cdn.vercel-insights.com/script.js"></script>
+<style>
+  :root {
+    /* ---- cores ---- */
+    --bg: #0A0B0E;
+    --surface: rgba(255, 255, 255, .055);
+    --surface-hover: rgba(255, 255, 255, .09);
+    --surface-active: rgba(255, 255, 255, .92);
+    --border: rgba(255, 255, 255, .08);
+    --text: #F2F4F7;
+    --text-secondary: #A6ADB6;
+    --text-tertiary: #6D757E;
+    --text-muted: #4D545C;
+
+    /* ---- acentos por fase ---- */
+    --accent: #F2F4F7;
+    --glow: rgba(255, 255, 255, .08);
+
+    /* ---- espaçamento (base 4px) ---- */
+    --s-1: 4px;
+    --s-2: 8px;
+    --s-3: 12px;
+    --s-4: 16px;
+    --s-5: 20px;
+    --s-6: 24px;
+    --s-8: 32px;
+
+    /* ---- tipografia ---- */
+    --text-2xs: 10px;
+    --text-xs: 11px;
+    --text-sm: 13px;
+    --text-base: 15px;
+    --text-lg: 18px;
+    --text-xl: 26px;
+    --text-2xl: 34px;
+    --text-3xl: 52px;
+  }
+
+  #app[data-phase="prepare"] { --accent: #F5B73C; --glow: rgba(245, 183, 60, .20); }
+  #app[data-phase="work"]    { --accent: #FF5A4C; --glow: rgba(255, 90, 76, .22); }
+  #app[data-phase="rest"]    { --accent: #45B6FE; --glow: rgba(69, 182, 254, .18); }
+  #app[data-phase="done"]    { --accent: #3DDB7A; --glow: rgba(61, 219, 122, .18); }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+  }
+
+  body {
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    user-select: none;
+  }
+
+  /* ---------------------------------------------------------------- shell */
+
+  #app {
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    height: calc(var(--vh, 1vh) * 100);
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .glow {
+    position: absolute;
+    inset: -10% -40% auto -40%;
+    height: 55%;
+    background: radial-gradient(55% 60% at 50% 0%, var(--glow), transparent 70%);
+    transition: background .6s ease;
+    pointer-events: none;
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    padding: calc(env(safe-area-inset-top) + var(--s-4)) var(--s-4) calc(env(safe-area-inset-bottom) + var(--s-4));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+
+  [hidden] { display: none !important; }
+
+  /* ---------------------------------------------------------------- setup */
+
+  .config {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+  }
+
+  .field-label {
+    margin-bottom: var(--s-2);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+
+  /* ---- presets ---- */
+  .presets {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .presets-row {
+    display: flex;
+    gap: var(--s-2);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--s-4);
+    padding: var(--s-1) var(--s-4) var(--s-2);
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .presets-row::-webkit-scrollbar { display: none; }
+
+  .preset-btn {
+    flex: 0 0 auto;
+    width: 138px;
+    min-height: 64px;
+    border: 1px solid var(--border);
+    border-radius: var(--s-3);
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: left;
+    padding: var(--s-3);
+    cursor: pointer;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    transition: background .18s ease, border-color .18s ease, color .18s ease, transform .1s ease;
+  }
+
+  .preset-btn:active { transform: scale(.98); background: var(--surface-hover); }
+
+  .preset-btn[aria-pressed="true"] {
+    background: rgba(255, 255, 255, .92);
+    border-color: rgba(255, 255, 255, .92);
+    color: var(--bg);
+  }
+
+  .preset-btn small {
+    display: block;
+    margin-top: var(--s-1);
+    font-size: var(--text-2xs);
+    font-weight: 500;
+    opacity: .75;
+    letter-spacing: .02em;
+  }
+
+  /* ---- value display + stepper ---- */
+  .value-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .value-display {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 56px;
+    border: 1px solid var(--border);
+    border-radius: var(--s-3);
+    background: var(--surface);
+    padding: 0 var(--s-3);
+  }
+
+  .value-display .value-label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .value-display .value-number {
+    font-size: var(--text-xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.03em;
+    color: var(--text);
+  }
+
+  .stepper {
+    display: flex;
+    gap: var(--s-2);
+  }
+
+  .stepper button {
+    flex: 1;
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: var(--s-3);
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease, border-color .18s ease, transform .1s ease;
+  }
+
+  .stepper button:active { transform: scale(.98); background: var(--surface-hover); color: var(--text); }
+
+  /* ---- repetition ---- */
+  .seg {
+    display: flex;
+    gap: var(--s-2);
+  }
+
+  .seg button {
+    flex: 1;
+    height: 48px;
+    border: 1px solid var(--border);
+    border-radius: var(--s-3);
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: var(--text-base);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease, border-color .18s ease, transform .1s ease;
+  }
+
+  .seg button:active { transform: scale(.98); background: var(--surface-hover); color: var(--text); }
+
+  .seg button[aria-pressed="true"] {
+    background: var(--surface-active);
+    border-color: var(--surface-active);
+    color: var(--bg);
+  }
+
+  .summary {
+    margin: var(--s-4) 0 0;
+    text-align: center;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cta {
+    width: 100%;
+    height: 56px;
+    margin-top: var(--s-5);
+    border: 0;
+    border-radius: var(--s-3);
+    background: var(--accent);
+    color: var(--bg);
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    transition: transform .12s ease, filter .18s ease;
+  }
+
+  .cta:active { transform: scale(.985); filter: brightness(.92); }
+
+  .cta span {
+    font-size: var(--text-base);
+    font-weight: 800;
+    letter-spacing: .14em;
+  }
+
+  .cta small {
+    font-size: var(--text-2xs);
+    font-weight: 600;
+    letter-spacing: .1em;
+    opacity: .6;
+  }
+
+  .link {
+    align-self: center;
+    min-height: 44px;
+    margin-top: var(--s-2);
+    padding: 0 var(--s-3);
+    border: 0;
+    background: none;
+    color: var(--text-tertiary);
+    font-family: inherit;
+    font-size: var(--text-2xs);
+    font-weight: 600;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color .18s ease;
+  }
+
+  .link:active { color: var(--text-secondary); }
+
+  /* ------------------------------------------------------------------ run */
+
+  .run-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s-2);
+    padding-top: var(--s-1);
+  }
+
+  .dots { display: flex; gap: var(--s-1); }
+
+  .dot {
+    width: 20px;
+    height: 5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .12);
+    transition: background .3s ease, box-shadow .3s ease;
+  }
+
+  .dot.done { background: rgba(255, 255, 255, .42); }
+
+  .dot.now {
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  .round-text {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dial-wrap {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--s-3) 0;
+  }
+
+  .dial {
+    --size: min(78vw, 42dvh, 360px);
+    position: relative;
+    width: var(--size);
+    height: var(--size);
+  }
+
+  .ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .ring circle { fill: none; stroke-width: 7; }
+
+  .ring .track { stroke: rgba(255, 255, 255, .08); }
+
+  .ring .bar {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    transition: stroke-dashoffset .3s linear, stroke .5s ease;
+  }
+
+  .dial-inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--size) * .024);
+  }
+
+  .phase {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    letter-spacing: .24em;
+    text-transform: uppercase;
+    color: var(--accent);
+    transition: color .4s ease;
+  }
+
+  .time {
+    font-size: calc(var(--size) * .34);
+    font-weight: 700;
+    line-height: .9;
+    letter-spacing: -.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    text-shadow: 0 0 50px var(--glow);
+    transition: opacity .25s ease, color .4s ease;
+  }
+
+  .next {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .time.urgent { animation: tick .9s ease-out infinite; }
+
+  @keyframes tick {
+    0%   { transform: scale(1.04); color: var(--accent); }
+    100% { transform: scale(1); }
+  }
+
+  .paused-tag {
+    position: absolute;
+    top: 5%;
+    padding: var(--s-1) var(--s-3);
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .12);
+    font-size: var(--text-2xs);
+    font-weight: 700;
+    letter-spacing: .25em;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity .2s ease;
+  }
+
+  #app.paused .paused-tag { opacity: 1; }
+  #app.paused .time { opacity: .35; }
+  #app.paused .ring .bar { opacity: .4; }
+
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    padding: 0 var(--s-4) calc(env(safe-area-inset-bottom) + var(--s-4));
+  }
+
+  .btn-main {
+    height: 58px;
+    border: 1px solid var(--border);
+    border-radius: var(--s-3);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: var(--text-base);
+    font-weight: 700;
+    letter-spacing: .14em;
+    cursor: pointer;
+    transition: background .18s ease, transform .12s ease;
+  }
+
+  .btn-main:active { transform: scale(.985); background: var(--surface-hover); }
+
+  .btn-ghost {
+    height: 44px;
+    border: 0;
+    background: none;
+    color: var(--text-tertiary);
+    font-family: inherit;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color .18s ease;
+  }
+
+  .btn-ghost:active { color: var(--text-secondary); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app" data-phase="setup">
+  <div class="glow" aria-hidden="true"></div>
+
+  <!-- ------------------------------------------------------------- setup -->
+  <section id="setup" class="screen">
+
+    <div class="config">
+
+      <!-- PRESETS -->
+      <div class="presets">
+        <div class="field-label">Treinos rápidos</div>
+        <div class="presets-row" id="presetsRow">
+          <button type="button" class="preset-btn" data-preset="manopla">
+            Manopla livre
+            <small>3 × 3min · 1min descanso</small>
+          </button>
+          <button type="button" class="preset-btn" data-preset="explosao">
+            Explosão
+            <small>10 × 1min · 45s descanso</small>
+          </button>
+          <button type="button" class="preset-btn" data-preset="circuito">
+            Circuito
+            <small>3 × 5min · 1:20 descanso</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- TEMPO DE TREINO -->
+      <div class="field">
+        <div class="field-label">Tempo de treino</div>
+        <div class="value-field">
+          <div class="value-display">
+            <span class="value-label">Trabalho</span>
+            <span class="value-number" id="workValue">1min</span>
+          </div>
+          <div class="stepper">
+            <button type="button" data-adj="work" data-delta="-15">−15s</button>
+            <button type="button" data-adj="work" data-delta="15">+15s</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERVALO -->
+      <div class="field">
+        <div class="field-label">Intervalo</div>
+        <div class="value-field">
+          <div class="value-display">
+            <span class="value-label">Descanso</span>
+            <span class="value-number" id="restValue">30s</span>
+          </div>
+          <div class="stepper">
+            <button type="button" data-adj="rest" data-delta="-15">−15s</button>
+            <button type="button" data-adj="rest" data-delta="15">+15s</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- REPETIÇÃO -->
+      <div class="field">
+        <div class="field-label">Repetição</div>
+        <div class="seg" data-key="rounds">
+          <button type="button" data-value="2">2x</button>
+          <button type="button" data-value="3">3x</button>
+          <button type="button" data-value="4">4x</button>
+          <button type="button" data-value="5">5x</button>
+          <button type="button" data-value="10">10x</button>
+        </div>
+      </div>
+
+    </div>
+
+    <p class="summary" id="summary"></p>
+
+    <button type="button" class="cta" id="startBtn">
+      <span>COMEÇAR</span>
+      <small>10s de preparação</small>
+    </button>
+    <button type="button" class="link" id="testSound">testar som</button>
+  </section>
+
+  <!-- --------------------------------------------------------------- run -->
+  <section id="run" class="screen" hidden>
+    <header class="run-top">
+      <div class="dots" id="dots"></div>
+      <div class="round-text" id="roundText">PREPARAÇÃO</div>
+    </header>
+
+    <div class="dial-wrap">
+      <div class="dial">
+        <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="track" cx="100" cy="100" r="90"></circle>
+          <circle class="bar" id="bar" cx="100" cy="100" r="90"></circle>
+        </svg>
+
+        <div class="dial-inner">
+          <div class="paused-tag">PAUSADO</div>
+          <div class="phase" id="phase">PREPARAR</div>
+          <div class="time" id="time">00:10</div>
+          <div class="next" id="next"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button type="button" class="btn-main" id="pauseBtn">PAUSAR</button>
+      <button type="button" class="btn-ghost" id="stopBtn">ENCERRAR</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---- viewport height para Safari ---- */
+  function setVH() {
+    const vh = window.innerHeight * 0.01;
+    document.documentElement.style.setProperty('--vh', `${vh}px`);
+  }
+  setVH();
+  window.addEventListener('resize', setVH);
+  window.addEventListener('orientationchange', () => { setTimeout(setVH, 100); });
+
+  const app        = document.getElementById('app');
+  const setupEl    = document.getElementById('setup');
+  const runEl      = document.getElementById('run');
+  const timeEl     = document.getElementById('time');
+  const phaseEl    = document.getElementById('phase');
+  const nextEl     = document.getElementById('next');
+  const roundText  = document.getElementById('roundText');
+  const dotsEl     = document.getElementById('dots');
+  const barEl      = document.getElementById('bar');
+  const pauseBtn   = document.getElementById('pauseBtn');
+  const stopBtn    = document.getElementById('stopBtn');
+  const summaryEl  = document.getElementById('summary');
+  const startBtn   = document.getElementById('startBtn');
+  const testBtn    = document.getElementById('testSound');
+  const presetsRow = document.getElementById('presetsRow');
+  const workValue  = document.getElementById('workValue');
+  const restValue  = document.getElementById('restValue');
+
+  const PREPARE = 10;
+  const RADIUS = 90;
+  const CIRC = 2 * Math.PI * RADIUS;
+
+  barEl.style.strokeDasharray  = CIRC;
+  barEl.style.strokeDashoffset = CIRC;
+
+  const cfg = { work: 60, rest: 30, rounds: 3 };
+  let activePreset = null;
+
+  /* ------------------------------------------------------------- presets */
+
+  const PRESETS = {
+    manopla:  { work: 180, rest: 60,  rounds: 3 },
+    explosao: { work: 60,  rest: 45,  rounds: 10 },
+    circuito: { work: 300, rest: 80,  rounds: 3 }
+  };
+
+  function fmt(s) {
+    if (s >= 60 && s % 60 === 0) return (s / 60) + 'min';
+    if (s < 60) return s + 's';
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return m + ':' + String(sec).padStart(2, '0');
+  }
+
+  function applyPreset(name) {
+    const p = PRESETS[name];
+    if (!p) return;
+    cfg.work = p.work;
+    cfg.rest = p.rest;
+    cfg.rounds = p.rounds;
+    activePreset = name;
+    syncValueDisplays();
+    syncPresetButtons();
+    syncSegButtons();
+    updateSummary();
+
+  }
+
+  function syncPresetButtons() {
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.setAttribute('aria-pressed', btn.dataset.preset === activePreset ? 'true' : 'false');
+    });
+  }
+
+  function syncValueDisplays() {
+    workValue.textContent = fmt(cfg.work);
+    restValue.textContent = fmt(cfg.rest);
+  }
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+  });
+
+  /* ------------------------------------------------------------ helpers */
+
+  function clock(seconds) {
+    const s = Math.max(0, Math.ceil(seconds - 0.0001));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function durLabel(s) {
+    if (s >= 60 && s % 60 === 0) return (s / 60) + 'min';
+    if (s < 60) return s + 's';
+    return clock(s);
+  }
+
+  function updateSummary() {
+    const total = PREPARE + cfg.rounds * cfg.work + (cfg.rounds - 1) * cfg.rest;
+    summaryEl.textContent =
+      cfg.rounds + ' × ' + durLabel(cfg.work) + ' de trabalho · ' +
+      durLabel(cfg.rest) + ' de descanso · ' + clock(total) + ' no total';
+  }
+
+  /* ------------------------------------------------------------ seg buttons (rounds) */
+
+  function syncSegButtons() {
+    document.querySelectorAll('.seg').forEach(seg => {
+      const key = seg.dataset.key;
+      const buttons = Array.from(seg.querySelectorAll('button[data-value]'));
+      buttons.forEach(btn => {
+        btn.setAttribute('aria-pressed', Number(btn.dataset.value) === cfg[key] ? 'true' : 'false');
+      });
+    });
+  }
+
+  document.querySelectorAll('.seg').forEach(seg => {
+    const key = seg.dataset.key;
+    const buttons = Array.from(seg.querySelectorAll('button[data-value]'));
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        cfg[key] = Number(btn.dataset.value);
+        activePreset = null;
+        buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        syncPresetButtons();
+        updateSummary();
+      });
+    });
+  });
+
+  /* ----------------------------------------------------------- steppers */
+
+  document.querySelectorAll('.stepper button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.adj;
+      const delta = Number(btn.dataset.delta);
+      const newVal = Math.max(5, cfg[key] + delta);
+      cfg[key] = newVal;
+      activePreset = null;
+      syncValueDisplays();
+      syncPresetButtons();
+      updateSummary();
+    });
+  });
+
+  updateSummary();
+  syncValueDisplays();
+  syncSegButtons();
+  syncPresetButtons();
+
+  /* --------------------------------------------------------------- audio */
+
+  let ctx = null;
+  let master = null;
+  let scheduled = [];
+
+  function initAudio() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 7000;
+
+      master = ctx.createGain();
+      master.gain.value = 0.8;
+      master.connect(lp).connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+  }
+
+  function bell(at, freq, vol) {
+    [1, 2.4, 4.1].forEach((mult, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq * mult;
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.linearRampToValueAtTime(vol / (1 + i * 1.4), at + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 1.1 / (1 + i * 0.9));
+      o.connect(g);
+      g.connect(master);
+      o.start(at);
+      o.stop(at + 1.3);
+      scheduled.push(o);
+    });
+  }
+
+  function beep(at, freq, dur, vol) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(vol, at + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g);
+    g.connect(master);
+    o.start(at);
+    o.stop(at + dur + 0.02);
+    scheduled.push(o);
+  }
+
+  function buzzer(at) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'square';
+    o.frequency.setValueAtTime(200, at);
+    o.frequency.exponentialRampToValueAtTime(140, at + 0.45);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(0.14, at + 0.012);
+    g.gain.setValueAtTime(0.14, at + 0.34);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.52);
+    o.connect(g);
+    g.connect(master);
+    o.start(at);
+    o.stop(at + 0.56);
+    scheduled.push(o);
+  }
+
+  function cancelCues() {
+    scheduled.forEach(node => { try { node.stop(); } catch (e) {} });
+    scheduled = [];
+  }
+
+  function scheduleCues(from) {
+    if (!ctx) return;
+
+    const base = ctx.currentTime + 0.06;
+    const at = t => base + (t - from);
+    const add = (t, fn) => { if (t >= from - 0.02) fn(at(t)); };
+
+    for (const item of timeline) {
+      if (item.type === 'done') {
+        add(item.start, t => {
+          bell(t, 700, 0.5);
+          bell(t + 0.34, 700, 0.45);
+          bell(t + 0.68, 700, 0.4);
+        });
+
+      } else if (item.type === 'prepare') {
+        add(item.start, t => beep(t, 880, 0.14, 0.16));
+        for (let s = 3; s >= 1; s--) {
+          add(item.start + item.dur - s, t => beep(t, 1250, 0.07, 0.22));
+        }
+
+      } else if (item.type === 'work') {
+        add(item.start, t => { bell(t, 780, 0.5); bell(t + 0.2, 780, 0.38); });
+        if (item.dur > 11) {
+          add(item.start + item.dur - 10, t => { beep(t, 980, 0.1, 0.26); beep(t + 0.17, 980, 0.1, 0.26); });
+        }
+        for (let s = 3; s >= 1; s--) {
+          add(item.start + item.dur - s, t => beep(t, 1250, 0.07, 0.26));
+        }
+
+      } else if (item.type === 'rest') {
+        add(item.start, t => buzzer(t));
+        if (item.dur > 11) {
+          add(item.start + item.dur - 10, t => { beep(t, 700, 0.1, 0.2); beep(t + 0.17, 700, 0.1, 0.2); });
+        }
+        for (let s = 3; s >= 1; s--) {
+          add(item.start + item.dur - s, t => beep(t, 1000, 0.07, 0.22));
+        }
+      }
+    }
+  }
+
+  /* --------------------------------------------------------------- timer */
+
+  let timeline = [];
+  let t0 = 0;
+  let pausedAccum = 0;
+  let pauseStart = 0;
+  let running = false;
+  let paused = false;
+  let rafId = 0;
+  let lastIndex = -1;
+
+  function buildTimeline() {
+    const items = [];
+    let t = 0;
+    const push = item => { item.start = t; t += item.dur; items.push(item); };
+
+    push({ type: 'prepare', dur: PREPARE, label: 'PREPARAR' });
+
+    for (let r = 1; r <= cfg.rounds; r++) {
+      push({ type: 'work', dur: cfg.work, round: r, label: 'TRABALHO' });
+      if (r < cfg.rounds) {
+        push({ type: 'rest', dur: cfg.rest, round: r, label: 'DESCANSO' });
+      }
+    }
+
+    push({ type: 'done', dur: 0, label: 'FIM' });
+    return items;
+  }
+
+  function elapsedNow() {
+    if (!t0) return 0;
+    const now = paused ? pauseStart : performance.now();
+    return Math.max(0, (now - t0 - pausedAccum) / 1000);
+  }
+
+  function indexAt(e) {
+    for (let i = timeline.length - 1; i >= 0; i--) {
+      if (e >= timeline[i].start) return i;
+    }
+    return 0;
+  }
+
+  function paintDots(doneCount, nowIndex) {
+    Array.from(dotsEl.children).forEach((d, i) => {
+      d.classList.toggle('done', i < doneCount);
+      d.classList.toggle('now', i === nowIndex);
+    });
+  }
+
+  function onPhase(item) {
+    app.dataset.phase = item.type;
+    phaseEl.textContent = item.label;
+
+    if (item.type === 'prepare') {
+      roundText.textContent = 'PREPARAÇÃO';
+      paintDots(0, -1);
+      nextEl.textContent = 'round 1 · ' + durLabel(cfg.work);
+
+    } else if (item.type === 'work') {
+      roundText.textContent = 'ROUND ' + item.round + ' / ' + cfg.rounds;
+      paintDots(item.round - 1, item.round - 1);
+      nextEl.textContent = item.round < cfg.rounds
+        ? 'descanso ' + durLabel(cfg.rest)
+        : 'último round';
+
+    } else if (item.type === 'rest') {
+      roundText.textContent = 'ROUND ' + item.round + ' / ' + cfg.rounds;
+      paintDots(item.round, -1);
+      nextEl.textContent = 'round ' + (item.round + 1) + ' · ' + durLabel(cfg.work);
+
+    } else {
+      roundText.textContent = 'CONCLUÍDO';
+      paintDots(cfg.rounds, -1);
+      nextEl.textContent = 'bom treino';
+    }
+  }
+
+  function render() {
+    const e = elapsedNow();
+    const i = indexAt(e);
+    const item = timeline[i];
+    const remain = Math.max(0, item.dur - (e - item.start));
+
+    if (i !== lastIndex) {
+      lastIndex = i;
+      onPhase(item);
+    }
+
+    timeEl.textContent = clock(remain);
+
+    const p = item.dur > 0 ? remain / item.dur : 0;
+    barEl.style.strokeDashoffset = String(CIRC * (1 - p));
+
+    timeEl.classList.toggle(
+      'urgent',
+      item.type !== 'done' && item.dur > 0 && remain <= 3
+    );
+
+    if (item.type === 'done') finish();
+  }
+
+  function loop() {
+    if (!running) return;
+    render();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  /* ----------------------------------------------------------- controles */
+
+  function start() {
+    initAudio();
+
+    timeline = buildTimeline();
+    t0 = performance.now();
+    pausedAccum = 0;
+    pauseStart = 0;
+    paused = false;
+    running = true;
+    lastIndex = -1;
+
+    app.classList.remove('paused');
+    pauseBtn.textContent = 'PAUSAR';
+    stopBtn.textContent = 'ENCERRAR';
+
+    setupEl.hidden = true;
+    runEl.hidden = false;
+
+    dotsEl.innerHTML = '';
+    for (let r = 0; r < cfg.rounds; r++) {
+      const d = document.createElement('div');
+      d.className = 'dot';
+      dotsEl.appendChild(d);
+    }
+
+    scheduleCues(0);
+    requestWakeLock();
+
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+    render();
+  }
+
+  function togglePause() {
+    if (!running) return;
+
+    if (paused) {
+      pausedAccum += performance.now() - pauseStart;
+      paused = false;
+      app.classList.remove('paused');
+      pauseBtn.textContent = 'PAUSAR';
+      scheduleCues(elapsedNow());
+    } else {
+      pauseStart = performance.now();
+      paused = true;
+      app.classList.add('paused');
+      pauseBtn.textContent = 'CONTINUAR';
+      cancelCues();
+    }
+  }
+
+  function stop() {
+    running = false;
+    paused = false;
+    cancelAnimationFrame(rafId);
+    cancelCues();
+    releaseWakeLock();
+
+    app.classList.remove('paused');
+    app.dataset.phase = 'setup';
+    runEl.hidden = true;
+    setupEl.hidden = false;
+
+    t0 = 0;
+    pausedAccum = 0;
+    pauseStart = 0;
+    lastIndex = -1;
+
+    pauseBtn.textContent = 'PAUSAR';
+    stopBtn.textContent = 'ENCERRAR';
+    timeEl.classList.remove('urgent');
+    barEl.style.strokeDashoffset = String(CIRC);
+  }
+
+  function finish() {
+    running = false;
+    cancelAnimationFrame(rafId);
+    releaseWakeLock();
+    pauseBtn.textContent = 'DE NOVO';
+    stopBtn.textContent = 'VOLTAR';
+  }
+
+  startBtn.addEventListener('click', start);
+
+  pauseBtn.addEventListener('click', () => {
+    if (!running) { start(); return; }
+    togglePause();
+  });
+
+  stopBtn.addEventListener('click', stop);
+
+  testBtn.addEventListener('click', () => {
+    initAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime + 0.05;
+    bell(t, 780, 0.5);
+    bell(t + 0.2, 780, 0.38);
+  });
+
+  /* ------------------------------------------------------------ wake lock */
+
+  let wakeLock = null;
+
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator) {
+        wakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch (e) { /* sem suporte: segue o jogo */ }
+  }
+
+  function releaseWakeLock() {
+    try { if (wakeLock) wakeLock.release(); } catch (e) {}
+    wakeLock = null;
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && running) {
+      requestWakeLock();
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+    }
+  });
+
+  /* ------------------------------------------------------------ PWA */
+  /* Registro isolado: se falhar, o timer continua funcionando normalmente. */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
