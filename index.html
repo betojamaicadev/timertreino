@@ -8,8 +8,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Sino" />
 <link rel="manifest" href="./manifest.webmanifest" />
-<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png" />
 <title>Sino — timer de boxe</title>
 <script defer src="https://cdn.vercel-insights.com/script.js"></script>
 <style>
@@ -47,6 +50,9 @@
     --text-xl: 26px;
     --text-2xl: 34px;
     --text-3xl: 52px;
+
+    /* ---- logo ---- */
+    --logo-pad: 16px;
   }
 
   #app[data-phase="prepare"] { --accent: #F5B73C; --glow: rgba(245, 183, 60, .20); }
@@ -91,6 +97,30 @@
     background: radial-gradient(55% 60% at 50% 0%, var(--glow), transparent 70%);
     transition: background .6s ease;
     pointer-events: none;
+  }
+
+  /* ---------------------------------------------------------------- logo */
+
+  .logo-container {
+    display: flex;
+    justify-content: center;
+    padding: var(--logo-pad);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    max-height: 48px;
+    width: auto;
+    margin-right: var(--s-3);
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+
+  .logo-run {
+    max-height: 32px;
+    width: auto;
+    margin-right: var(--s-3);
+    flex-shrink: 0;
   }
 
   .screen {
@@ -512,6 +542,11 @@
   <!-- ------------------------------------------------------------- setup -->
   <section id="setup" class="screen">
 
+    <!-- LOGO -->
+    <div class="logo-container">
+      <img src="./icons/logo.png" alt="Mauricio Silva — Marshal · Muaythai Boxing" class="logo" />
+    </div>
+
     <div class="config">
 
       <!-- PRESETS -->
@@ -589,6 +624,7 @@
   <!-- --------------------------------------------------------------- run -->
   <section id="run" class="screen" hidden>
     <header class="run-top">
+      <img src="./icons/logo.png" alt="Logo" class="logo-run" />
       <div class="dots" id="dots"></div>
       <div class="round-text" id="roundText">PREPARAÇÃO</div>
     </header>
