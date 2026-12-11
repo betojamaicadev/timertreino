@@ -532,6 +532,196 @@
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
   }
+
+  /* ---- Navegação inferior ---- */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 100;
+  }
+
+  .nav-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--text-tertiary);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+  }
+
+  .nav-btn.active {
+    color: var(--accent);
+  }
+
+  /* Ajuste no padding do app para não sobrepor o menu */
+  .screen {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom) + var(--s-4)) !important;
+  }
+
+  /* ------------------------------------------------------- Screen Header */
+  .screen-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--s-2) var(--s-4) var(--s-4);
+    flex-shrink: 0;
+  }
+  .screen-header h1 {
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+  .btn-add {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: var(--s-3);
+    background: var(--accent);
+    color: var(--bg);
+    font-size: var(--text-xl);
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform .12s ease, filter .18s ease;
+  }
+  .btn-add:active { transform: scale(.92); filter: brightness(.92); }
+
+  /* ------------------------------------------------------- Alunos List */
+  .alunos-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+  .aluno-item {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    padding: var(--s-3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--s-3);
+    transition: background .18s ease, border-color .18s ease;
+  }
+  .aluno-item:active { background: var(--surface-hover); }
+  .aluno-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-lg);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .aluno-info { flex: 1; min-width: 0; }
+  .aluno-nome { font-weight: 600; font-size: var(--text-base); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .aluno-meta { display: flex; gap: var(--s-3); margin-top: 2px; font-size: var(--text-xs); color: var(--text-tertiary); flex-wrap: wrap; }
+  .aluno-status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; font-size: var(--text-2xs); font-weight: 700; text-transform: uppercase; }
+  .aluno-status.ativo { background: rgba(61, 219, 122, .15); color: #3DDB7A; }
+  .aluno-status.pausado { background: rgba(245, 183, 60, .15); color: #F5B73C; }
+  .aluno-actions { display: flex; gap: var(--s-1); }
+  .btn-icon {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: var(--s-2);
+    background: var(--surface-hover);
+    color: var(--text-secondary);
+    font-size: var(--text-base);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .18s ease, color .18s ease;
+  }
+  .btn-icon:active { background: var(--accent); color: var(--bg); }
+  .btn-icon.whatsapp { background: rgba(37, 211, 102, .15); color: #25D366; }
+  .btn-icon.whatsapp:active { background: #25D366; color: var(--bg); }
+  .aluno-empty { text-align: center; padding: var(--s-8); color: var(--text-tertiary); }
+
+  /* ------------------------------------------------------- Modal */
+  .modal {
+    border: 0;
+    border-radius: var(--s-4);
+    background: var(--bg);
+    color: var(--text);
+    max-width: 92vw;
+    width: 100%;
+    max-height: 90vh;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .modal::backdrop { background: rgba(0,0,0,.7); backdrop-filter: blur(4px); }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; padding: var(--s-4); border-bottom: 1px solid var(--border); }
+  .modal-header h2 { margin: 0; font-size: var(--text-lg); }
+  .modal-close { width: 32px; height: 32px; border: 0; border-radius: var(--s-2); background: none; color: var(--text-tertiary); font-size: var(--text-lg); cursor: pointer; }
+  .modal-close:active { background: var(--surface-hover); color: var(--text); }
+  .modal-body { padding: var(--s-4); overflow-y: auto; max-height: 60vh; }
+  .modal-body .field { margin-bottom: var(--s-3); }
+  .modal-body label.field-label { display: block; }
+  .modal-body input, .modal-body select {
+    width: 100%;
+    height: 44px;
+    border: 1px solid var(--border);
+    border-radius: var(--s-3);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: var(--text-base);
+    padding: 0 var(--s-3);
+  }
+  .modal-body input:focus, .modal-body select:focus { outline: 0; border-color: var(--accent); }
+  .dias-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s-1); }
+  .dias-grid label { display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; border: 1px solid var(--border); border-radius: var(--s-2); background: var(--surface); font-size: var(--text-xs); font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+  .dias-grid input { display: none; }
+  .dias-grid label.checked { background: rgba(255,255,255,.12); border-color: var(--accent); color: var(--accent); }
+  .modal-footer { display: flex; justify-content: flex-end; gap: var(--s-2); padding: var(--s-4); border-top: 1px solid var(--border); }
+
+  /* ------------------------------------------------------- Painel Cards */
+  .painel-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-3); }
+  .card { padding: var(--s-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--s-3); display: flex; align-items: center; gap: var(--s-3); }
+  .card.warning { border-color: rgba(245, 183, 60, .4); }
+  .card.danger { border-color: rgba(255, 90, 76, .4); }
+  .card-icon { font-size: var(--text-2xl); }
+  .card-value { display: block; font-size: var(--text-2xl); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .card-label { font-size: var(--text-xs); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .1em; }
+
+  /* ------------------------------------------------------- Ações Grid */
+  .acoes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
+  .acao-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--s-3); background: var(--surface); color: var(--text); font-size: var(--text-xs); font-weight: 600; cursor: pointer; transition: background .18s ease, border-color .18s ease; }
+  .acao-btn:active { background: var(--surface-hover); }
+  .acao-btn span { font-size: var(--text-lg); }
+
+  /* ------------------------------------------------------- Message Templates */
+  .msg-templates { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); }
+  .template-btn { display: flex; align-items: center; justify-content: center; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--s-3); background: var(--surface); color: var(--text); font-size: var(--text-sm); font-weight: 600; cursor: pointer; transition: background .18s ease, border-color .18s ease; }
+  .template-btn:active { background: var(--surface-hover); }
+  .template-btn span { font-size: var(--text-lg); }
+
+  /* Adjust screen padding for header screens */
+  #alunos .screen-header + .config,
+  #painel .screen-header + .config {
+    padding-top: 0;
+  }
 </style>
 </head>
 <body>
@@ -650,6 +840,166 @@
       <button type="button" class="btn-ghost" id="stopBtn">ENCERRAR</button>
     </div>
   </section>
+
+  <!-- ----------------------------------------------------------- Alunos -->
+  <section id="alunos" class="screen" hidden>
+    <header class="screen-header">
+      <h1>Alunos</h1>
+      <button type="button" class="btn-add" id="addAlunoBtn">+ Novo</button>
+    </header>
+    <div class="config">
+      <div class="field-label">Lista de Alunos</div>
+      <ul id="alunosList" class="alunos-list"></ul>
+    </div>
+
+    <!-- Modal de cadastro/edição -->
+    <dialog id="alunoModal" class="modal">
+      <form id="alunoForm" method="dialog">
+        <header class="modal-header">
+          <h2 id="modalTitle">Novo Aluno</h2>
+          <button type="button" class="modal-close" value="cancel">✕</button>
+        </header>
+        <div class="modal-body">
+          <div class="field">
+            <label class="field-label">Nome</label>
+            <input type="text" name="nome" id="inputNome" required placeholder="João Silva" />
+          </div>
+          <div class="field">
+            <label class="field-label">WhatsApp</label>
+            <input type="tel" name="whatsapp" id="inputWhatsapp" required placeholder="(11) 99999-9999" />
+          </div>
+          <div class="field">
+            <label class="field-label">Modalidade</label>
+            <select name="modalidade" id="inputModalidade" required>
+              <option value="">Selecione</option>
+              <option value="Muaythai">Muaythai</option>
+              <option value="Boxe">Boxe</option>
+              <option value="Personal">Personal Trainer</option>
+              <option value="MMA">MMA</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Dias de Treino</label>
+            <div class="dias-grid" id="diasGrid">
+              <label><input type="checkbox" name="dias" value="seg" /> Seg</label>
+              <label><input type="checkbox" name="dias" value="ter" /> Ter</label>
+              <label><input type="checkbox" name="dias" value="qua" /> Qua</label>
+              <label><input type="checkbox" name="dias" value="qui" /> Qui</label>
+              <label><input type="checkbox" name="dias" value="sex" /> Sex</label>
+              <label><input type="checkbox" name="dias" value="sab" /> Sáb</label>
+              <label><input type="checkbox" name="dias" value="dom" /> Dom</label>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Horário</label>
+            <input type="time" name="horario" id="inputHorario" />
+          </div>
+          <div class="field">
+            <label class="field-label">Vencimento (dia do mês)</label>
+            <input type="number" name="vencimento" id="inputVencimento" min="1" max="31" placeholder="10" />
+          </div>
+          <div class="field">
+            <label class="field-label">Valor da Mensalidade</label>
+            <div class="value-field">
+              <div class="value-display">
+                <span class="value-label">R$</span>
+                <input type="number" name="valor" id="inputValor" min="0" step="0.01" placeholder="150.00" />
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Status</label>
+            <div class="seg" data-key="status">
+              <button type="button" data-value="ativo" aria-pressed="true">Ativo</button>
+              <button type="button" data-value="pausado">Pausado</button>
+            </div>
+          </div>
+        </div>
+        <footer class="modal-footer">
+          <button type="button" class="btn-ghost" value="cancel">Cancelar</button>
+          <button type="submit" class="btn-main" id="saveAlunoBtn">Salvar</button>
+        </footer>
+        <input type="hidden" name="id" id="inputId" />
+      </form>
+    </dialog>
+  </section>
+
+  <!-- ----------------------------------------------------------- Painel -->
+  <section id="painel" class="screen" hidden>
+    <header class="screen-header">
+      <h1>Painel</h1>
+    </header>
+    <div class="config">
+      <div class="field-label">Resumo</div>
+      <div class="painel-cards" id="painelCards">
+        <div class="card">
+          <div class="card-icon">👥</div>
+          <div class="card-info">
+            <span class="card-value" id="totalAlunos">0</span>
+            <span class="card-label">Alunos Ativos</span>
+          </div>
+        </div>
+        <div class="card warning">
+          <div class="card-icon">⚠️</div>
+          <div class="card-info">
+            <span class="card-value" id="vencendoHoje">0</span>
+            <span class="card-label">Vencem Hoje</span>
+          </div>
+        </div>
+        <div class="card danger">
+          <div class="card-icon">🔴</div>
+          <div class="card-info">
+            <span class="card-value" id="vencidos">0</span>
+            <span class="card-label">Vencidos</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-icon">📅</div>
+          <div class="card-info">
+            <span class="card-value" id="aulasHoje">0</span>
+            <span class="card-label">Aulas Hoje</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-label" style="margin-top: var(--s-6)">Ações Rápidas</div>
+      <div class="acoes-grid" id="acoesGrid">
+        <button type="button" class="acao-btn" data-acao="backup">
+          <span>💾</span> Backup dos Dados
+        </button>
+        <button type="button" class="acao-btn" data-acao="restaurar">
+          <span>📥</span> Restaurar Backup
+        </button>
+        <button type="button" class="acao-btn" data-acao="limpar">
+          <span>🗑️</span> Limpar Tudo
+        </button>
+      </div>
+
+      <div class="field-label" style="margin-top: var(--s-6)">Mensagens do WhatsApp</div>
+      <div class="msg-templates" id="msgTemplates">
+        <button type="button" class="template-btn" data-template="cobranca">
+          <span>💰</span> Cobrar Mensalidade
+        </button>
+        <button type="button" class="template-btn" data-template="confirmacao">
+          <span>✅</span> Confirmar Aula
+        </button>
+        <button type="button" class="template-btn" data-template="boasvindas">
+          <span>👋</span> Boas-vindas
+        </button>
+        <button type="button" class="template-btn" data-template="vencido">
+          <span>🚨</span> Aluno Vencido
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Navegação -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-target="timer">⏱️ Timer</button>
+    <button type="button" class="nav-btn" data-target="alunos">📋 Alunos</button>
+    <button type="button" class="nav-btn" data-target="painel">📊 Painel</button>
+  </nav>
 </div>
 
 <script>
@@ -1163,6 +1513,404 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
+
+  /* ------------------------------------------------------- Troca de Abas */
+  const navButtons = document.querySelectorAll('.nav-btn');
+  const telaAlunos = document.getElementById('alunos');
+  const telaPainel = document.getElementById('painel');
+
+  function showScreen(target) {
+    navButtons.forEach(b => b.classList.remove('active'));
+    document.querySelector(`.nav-btn[data-target="${target}"]`)?.classList.add('active');
+
+    setupEl.hidden = true;
+    runEl.hidden = true;
+    telaAlunos.hidden = true;
+    telaPainel.hidden = true;
+
+    if (target === 'timer') {
+      running ? (runEl.hidden = false) : (setupEl.hidden = false);
+    } else if (target === 'alunos') {
+      telaAlunos.hidden = false;
+      renderAlunos();
+      updatePainel();
+    } else if (target === 'painel') {
+      telaPainel.hidden = false;
+      updatePainel();
+    }
+  }
+
+  navButtons.forEach(btn => {
+    btn.addEventListener('click', () => showScreen(btn.dataset.target));
+  });
+
+  /* ------------------------------------------------------- Alunos (localStorage) */
+  const STORAGE_KEY = 'sino_alunos_v1';
+  let alunos = [];
+
+  function loadAlunos() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEY);
+      alunos = data ? JSON.parse(data) : [];
+    } catch (e) { alunos = []; }
+    // Migração: garantir campos padrão
+    alunos.forEach(a => {
+      a.dias = a.dias || [];
+      a.status = a.status || 'ativo';
+      a.valor = Number(a.valor) || 0;
+      a.vencimento = Number(a.vencimento) || 1;
+    });
+  }
+
+  function saveAlunos() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(alunos));
+  }
+
+  function generateId() {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+  }
+
+  function getInitials(nome) {
+    return nome.trim().split(/\s+/).map(p => p[0]).join('').toUpperCase().slice(0, 2);
+  }
+
+  function formatPhone(phone) {
+    return phone.replace(/\D/g, '');
+  }
+
+  function formatPhoneDisplay(phone) {
+    const clean = phone.replace(/\D/g, '');
+    if (clean.length === 11) return `(${clean.slice(0,2)}) ${clean.slice(2,7)}-${clean.slice(7)}`;
+    if (clean.length === 10) return `(${clean.slice(0,2)}) ${clean.slice(2,6)}-${clean.slice(6)}`;
+    return phone;
+  }
+
+  function formatCurrency(v) {
+    return v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function getStatusInfo(aluno) {
+    const hoje = new Date();
+    const vencDia = aluno.vencimento;
+    const mesAtual = hoje.getMonth();
+    const anoAtual = hoje.getFullYear();
+    const vencimentoMes = new Date(anoAtual, mesAtual, vencDia);
+    
+    // Se o vencimento já passou neste mês, olha pro próximo
+    if (vencimentoMes < hoje) {
+      vencimentoMes.setMonth(mesAtual + 1);
+    }
+    
+    const diffDias = Math.ceil((vencimentoMes - hoje) / (1000 * 60 * 60 * 24));
+    
+    if (aluno.status !== 'ativo') return { label: 'Pausado', class: 'pausado', dias: null, vencido: false };
+    if (diffDias < 0) return { label: 'Vencido', class: 'pausado', dias: diffDias, vencido: true };
+    if (diffDias === 0) return { label: 'Vence hoje', class: 'pausado', dias: 0, vencido: false };
+    if (diffDias <= 3) return { label: `${diffDias} dia${diffDias>1?'s':''}`, class: 'pausado', dias: diffDias, vencido: false };
+    return { label: 'Em dia', class: 'ativo', dias: diffDias, vencido: false };
+  }
+
+  function hasClassToday(aluno) {
+    if (aluno.status !== 'ativo') return false;
+    const hoje = new Date().getDay(); // 0=Dom, 1=Seg...
+    const diaMap = { dom: 0, seg: 1, ter: 2, qua: 3, qui: 4, sex: 5, sab: 6 };
+    return aluno.dias?.some(d => diaMap[d] === hoje) || false;
+  }
+
+  function renderAlunos() {
+    const list = document.getElementById('alunosList');
+    if (!alunos.length) {
+      list.innerHTML = '<li class="aluno-empty">Nenhum aluno cadastrado.<br>Toque em <b>+ Novo</b> para começar.</li>';
+      return;
+    }
+    list.innerHTML = alunos.map(a => {
+      const status = getStatusInfo(a);
+      const temAulaHoje = hasClassToday(a);
+      const diasLabels = { seg: 'Seg', ter: 'Ter', qua: 'Qua', qui: 'Qui', sex: 'Sex', sab: 'Sáb', dom: 'Dom' };
+      const diasStr = a.dias?.map(d => diasLabels[d]).join(', ') || '—';
+      const horarioStr = a.horario ? ` · ${a.horario.slice(0,5)}` : '';
+      return `
+        <li class="aluno-item" data-id="${a.id}">
+          <div class="aluno-avatar">${getInitials(a.nome)}</div>
+          <div class="aluno-info">
+            <div class="aluno-nome">${a.nome}</div>
+            <div class="aluno-meta">
+              <span>${a.modalidade}</span>
+              <span>${diasStr}${horarioStr}</span>
+              <span class="aluno-status ${status.class}">${status.label}</span>
+            </div>
+          </div>
+          <div class="aluno-actions">
+            <button class="btn-icon whatsapp" data-acao="whatsapp" data-id="${a.id}" title="Abrir WhatsApp">💬</button>
+            <button class="btn-icon" data-acao="editar" data-id="${a.id}" title="Editar">✏️</button>
+            <button class="btn-icon" data-acao="excluir" data-id="${a.id}" title="Excluir">🗑️</button>
+          </div>
+        </li>
+      `;
+    }).join('');
+
+    // Eventos dos botões
+    list.querySelectorAll('.btn-icon').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const id = btn.dataset.id;
+        const acao = btn.dataset.acao;
+        if (acao === 'whatsapp') openAlunoWhatsApp(id);
+        else if (acao === 'editar') openAlunoModal(id);
+        else if (acao === 'excluir') deleteAluno(id);
+      });
+    });
+  }
+
+  /* ------------------------------------------------------- Modal Aluno */
+  const modal = document.getElementById('alunoModal');
+  const form = document.getElementById('alunoForm');
+  const modalTitle = document.getElementById('modalTitle');
+  const diasGrid = document.getElementById('diasGrid');
+  let editingId = null;
+
+  function openAlunoModal(id = null) {
+    editingId = id;
+    form.reset();
+    updateDiasGridVisual();
+    
+    // Reset status buttons
+    document.querySelectorAll('#alunoForm .seg[data-key="status"] button').forEach(b => {
+      b.setAttribute('aria-pressed', b.dataset.value === 'ativo' ? 'true' : 'false');
+    });
+
+    if (id) {
+      const aluno = alunos.find(a => a.id === id);
+      if (!aluno) return;
+      modalTitle.textContent = 'Editar Aluno';
+      document.getElementById('inputId').value = aluno.id;
+      document.getElementById('inputNome').value = aluno.nome;
+      document.getElementById('inputWhatsapp').value = aluno.whatsapp;
+      document.getElementById('inputModalidade').value = aluno.modalidade;
+      document.getElementById('inputHorario').value = aluno.horario || '';
+      document.getElementById('inputVencimento').value = aluno.vencimento;
+      document.getElementById('inputValor').value = formatCurrency(aluno.valor).replace(',', '.');
+      aluno.dias?.forEach(d => {
+        const cb = diasGrid.querySelector(`input[value="${d}"]`);
+        if (cb) cb.checked = true;
+      });
+      updateDiasGridVisual();
+      document.querySelectorAll('#alunoForm .seg[data-key="status"] button').forEach(b => {
+        b.setAttribute('aria-pressed', b.dataset.value === aluno.status ? 'true' : 'false');
+      });
+    } else {
+      modalTitle.textContent = 'Novo Aluno';
+      document.getElementById('inputId').value = '';
+    }
+    modal.showModal();
+  }
+
+  function updateDiasGridVisual() {
+    // Força re-render visual dos labels com :has
+    diasGrid.querySelectorAll('label').forEach(l => l.style.display = 'flex');
+  }
+
+  // Status buttons no modal
+  document.querySelectorAll('#alunoForm .seg[data-key="status"] button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#alunoForm .seg[data-key="status"] button').forEach(b => 
+        b.setAttribute('aria-pressed', 'false'));
+      btn.setAttribute('aria-pressed', 'true');
+    });
+  });
+
+  // Dias checkboxes visual
+  function updateDiasGridVisual() {
+    diasGrid.querySelectorAll('label').forEach(label => {
+      const cb = label.querySelector('input');
+      label.classList.toggle('checked', cb?.checked);
+    });
+  }
+  diasGrid.addEventListener('change', updateDiasGridVisual);
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const dias = Array.from(fd.getAll('dias'));
+    const statusBtn = document.querySelector('#alunoForm .seg[data-key="status"] button[aria-pressed="true"]');
+    const status = statusBtn?.dataset.value || 'ativo';
+    
+    const alunoData = {
+      id: fd.get('id') || generateId(),
+      nome: fd.get('nome').trim(),
+      whatsapp: fd.get('whatsapp').trim(),
+      modalidade: fd.get('modalidade'),
+      dias,
+      horario: fd.get('horario') || '',
+      vencimento: Number(fd.get('vencimento')) || 1,
+      valor: parseFloat(fd.get('valor').replace(',', '.')) || 0,
+      status,
+      createdAt: fd.get('id') ? undefined : Date.now()
+    };
+
+    if (editingId) {
+      const idx = alunos.findIndex(a => a.id === editingId);
+      if (idx >= 0) {
+        alunoData.createdAt = alunos[idx].createdAt;
+        alunos[idx] = alunoData;
+      }
+    } else {
+      alunos.unshift(alunoData);
+    }
+
+    saveAlunos();
+    renderAlunos();
+    updatePainel();
+    modal.close();
+    editingId = null;
+  });
+
+  modal.addEventListener('close', () => { editingId = null; });
+  modal.querySelector('.modal-close').addEventListener('click', () => modal.close());
+  modal.querySelector('[value="cancel"]').addEventListener('click', () => modal.close());
+
+  document.getElementById('addAlunoBtn').addEventListener('click', () => openAlunoModal());
+
+  function deleteAluno(id) {
+    if (!confirm('Excluir este aluno?')) return;
+    alunos = alunos.filter(a => a.id !== id);
+    saveAlunos();
+    renderAlunos();
+    updatePainel();
+  }
+
+  /* ------------------------------------------------------- WhatsApp Integration */
+  const PROFESSOR_NOME = 'Mauricio Silva';
+  const PROFESSOR_PIX = '(11) 99999-9999'; // TODO: tornar configurável
+
+  function buildWhatsAppUrl(phone, message) {
+    const cleanPhone = '55' + formatPhone(phone);
+    const encodedMsg = encodeURIComponent(message);
+    return `https://wa.me/${cleanPhone}?text=${encodedMsg}`;
+  }
+
+  function openAlunoWhatsApp(id) {
+    const aluno = alunos.find(a => a.id === id);
+    if (!aluno) return;
+    const status = getStatusInfo(aluno);
+    const msg = `Olá ${aluno.nome.split(' ')[0]}! Passando para lembrar que sua mensalidade do ${aluno.modalidade} no valor de R$ ${formatCurrency(aluno.valor)} vence no dia ${aluno.vencimento}. Chave Pix: ${PROFESSOR_PIX}. Bom treino! 🥊`;
+    window.open(buildWhatsAppUrl(aluno.whatsapp, msg), '_blank');
+  }
+
+  function sendTemplate(template) {
+    const ativos = alunos.filter(a => a.status === 'ativo');
+    if (!ativos.length) { alert('Nenhum aluno ativo cadastrado.'); return; }
+    
+    let count = 0;
+    ativos.forEach(aluno => {
+      let msg = '';
+      const status = getStatusInfo(aluno);
+      const primeiroNome = aluno.nome.split(' ')[0];
+      
+      switch (template) {
+        case 'cobranca':
+          msg = `Olá ${primeiroNome}! Lembrete: sua mensalidade do ${aluno.modalidade} (R$ ${formatCurrency(aluno.valor)}) vence dia ${aluno.vencimento}. Pix: ${PROFESSOR_PIX}. Obrigado! 🥊`;
+          break;
+        case 'confirmacao':
+          if (!hasClassToday(aluno)) return;
+          msg = `Olá ${primeiroNome}! Confirmando aula de ${aluno.modalidade} hoje${aluno.horario ? ` às ${aluno.horario.slice(0,5)}` : ''}. Nos vemos lá! 🥊`;
+          break;
+        case 'boasvindas':
+          msg = `Olá ${primeiroNome}! Seja bem-vindo(a) ao time do ${PROFESSOR_NOME}! Sua aula de ${aluno.modalidade} está confirmada${aluno.dias.length ? ` nos dias ${aluno.dias.map(d=>({seg:'Seg',ter:'Ter',qua:'Qua',qui:'Qui',sex:'Sex',sab:'Sáb',dom:'Dom'}[d])).join(', ')}` : ''}${aluno.horario ? ` às ${aluno.horario.slice(0,5)}` : ''}. Qualquer dúvida, é só chamar! 🥊`;
+          break;
+        case 'vencido':
+          if (!status.vencido) return;
+          msg = `Olá ${primeiroNome}! Sua mensalidade do ${aluno.modalidade} (R$ ${formatCurrency(aluno.valor)}) está vencida desde o dia ${aluno.vencimento}. Por favor, regularize via Pix: ${PROFESSOR_PIX}. Obrigado! 🥊`;
+          break;
+      }
+      if (msg) {
+        setTimeout(() => window.open(buildWhatsAppUrl(aluno.whatsapp, msg), '_blank'), count * 300);
+        count++;
+      }
+    });
+    if (count === 0) alert('Nenhum aluno corresponde a este filtro no momento.');
+  }
+
+  document.querySelectorAll('.template-btn').forEach(btn => {
+    btn.addEventListener('click', () => sendTemplate(btn.dataset.template));
+  });
+
+  /* ------------------------------------------------------- Painel / Dashboard */
+  function updatePainel() {
+    const ativos = alunos.filter(a => a.status === 'ativo');
+    let vencendoHoje = 0, vencidos = 0, aulasHoje = 0;
+    
+    ativos.forEach(a => {
+      const s = getStatusInfo(a);
+      if (s.vencido) vencidos++;
+      else if (s.dias === 0) vencendoHoje++;
+      if (hasClassToday(a)) aulasHoje++;
+    });
+
+    document.getElementById('totalAlunos').textContent = ativos.length;
+    document.getElementById('vencendoHoje').textContent = vencendoHoje;
+    document.getElementById('vencidos').textContent = vencidos;
+    document.getElementById('aulasHoje').textContent = aulasHoje;
+  }
+
+  /* ------------------------------------------------------- Backup / Restore */
+  document.querySelector('[data-acao="backup"]').addEventListener('click', () => {
+    const data = JSON.stringify({ alunos, exportedAt: new Date().toISOString(), version: 1 }, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sino-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.querySelector('[data-acao="restaurar"]').addEventListener('click', () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (data.alunos && Array.isArray(data.alunos)) {
+            if (confirm(`Restaurar ${data.alunos.length} alunos? Isso substituirá os dados atuais.`)) {
+              alunos = data.alunos;
+              saveAlunos();
+              renderAlunos();
+              updatePainel();
+              alert('Backup restaurado com sucesso!');
+            }
+          } else {
+            alert('Arquivo de backup inválido.');
+          }
+        } catch (err) {
+          alert('Erro ao ler arquivo.');
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  });
+
+  document.querySelector('[data-acao="limpar"]').addEventListener('click', () => {
+    if (confirm('⚠️ ATENÇÃO: Isso apaga TODOS os alunos permanentemente. Tem certeza?')) {
+      if (confirm('Confirma mesmo? Não tem volta.')) {
+        alunos = [];
+        saveAlunos();
+        renderAlunos();
+        updatePainel();
+      }
+    }
+  });
+
+  /* ------------------------------------------------------- Init */
+  loadAlunos();
+  renderAlunos();
+  updatePainel();
 })();
 </script>
 </body>
