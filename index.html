@@ -780,6 +780,58 @@
   #painel .screen-header + .config {
     padding-top: 0;
   }
+
+  /* ------------------------------------------------------- Select Alunos Modal */
+  .select-alunos-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+    margin-top: var(--s-2);
+  }
+  .select-aluno-item {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    padding: var(--s-3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--s-3);
+    transition: background .18s ease, border-color .18s ease;
+  }
+  .select-aluno-item:has(input:checked),
+  .select-aluno-item.selected {
+    background: rgba(255,255,255,.08);
+    border-color: var(--accent);
+  }
+  .select-aluno-item label {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    width: 100%;
+    cursor: pointer;
+  }
+  .select-aluno-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .select-aluno-info { flex: 1; min-width: 0; }
+  .select-aluno-nome { font-weight: 600; font-size: var(--text-base); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .select-aluno-meta { display: flex; gap: var(--s-2); margin-top: 2px; font-size: var(--text-xs); color: var(--text-tertiary); flex-wrap: wrap; }
+  .select-aluno-checkbox {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
 </style>
 </head>
 <body>
@@ -1122,6 +1174,31 @@
           <button type="button" class="btn-ghost" id="resetMsgBtn">Restaurar Padrão</button>
           <button type="submit" class="btn-main">Salvar</button>
         </footer>
+      </form>
+    </dialog>
+
+    <!-- Modal Selecionar Alunos para Mensagem -->
+    <dialog id="selectAlunosModal" class="modal">
+      <form id="selectAlunosForm" method="dialog">
+        <header class="modal-header">
+          <h2 id="selectAlunosTitle">Selecionar Alunos</h2>
+          <button type="button" class="modal-close" value="cancel">✕</button>
+        </header>
+        <div class="modal-body">
+          <p id="selectAlunosHint" style="font-size:var(--text-xs);color:var(--text-tertiary);margin-bottom:var(--s-3)"></p>
+          <div class="field">
+            <label style="display:flex; align-items:center; gap:var(--s-2); cursor:pointer;">
+              <input type="checkbox" id="selectAllAlunos" />
+              <span style="font-weight:600">Selecionar todos</span>
+            </label>
+          </div>
+          <div id="selectAlunosList" class="select-alunos-list" style="max-height:50vh; overflow-y:auto;"></div>
+        </div>
+        <footer class="modal-footer">
+          <button type="button" class="btn-ghost" value="cancel">Cancelar</button>
+          <button type="submit" class="btn-main" id="confirmSelectAlunos">Enviar para Selecionados</button>
+        </footer>
+        <input type="hidden" name="template" id="selectAlunosTemplate" />
       </form>
     </dialog>
   </section>
@@ -2005,26 +2082,141 @@
   }
 
   function sendTemplate(template) {
-    const ativos = alunos.filter(a => a.status === 'ativo');
-    if (!ativos.length) { alert('Nenhum aluno ativo cadastrado.'); return; }
+    // Filtra alunos elegíveis baseado no template
+    let elegiveis = alunos.filter(a => a.status === 'ativo');
     
+    if (template === 'confirmacao') {
+      elegiveis = elegiveis.filter(a => hasClassToday(a));
+    } else if (template === 'vencido') {
+      elegiveis = elegiveis.filter(a => getStatusInfo(a).vencido);
+    }
+    
+    if (!elegiveis.length) {
+      const labels = { cobranca: 'ativos', confirmacao: 'com aula hoje', boasvindas: 'ativos', vencido: 'vencidos' };
+      alert(`Nenhum aluno ${labels[template]} no momento.`);
+      return;
+    }
+    
+    // Abre modal de seleção
+    openSelectAlunosModal(template, elegiveis);
+  }
+
+  function openSelectAlunosModal(template, elegiveis) {
+    const modal = document.getElementById('selectAlunosModal');
+    const title = document.getElementById('selectAlunosTitle');
+    const hint = document.getElementById('selectAlunosHint');
+    const list = document.getElementById('selectAlunosList');
+    const templateInput = document.getElementById('selectAlunosTemplate');
+    const selectAll = document.getElementById('selectAllAlunos');
+    
+    // Labels para cada template
+    const templateLabels = {
+      cobranca: '💰 Cobrar Mensalidade',
+      confirmacao: '✅ Confirmar Aula',
+      boasvindas: '👋 Boas-vindas',
+      vencido: '🚨 Aluno Vencido'
+    };
+    
+    const hints = {
+      cobranca: 'Selecione os alunos que receberão o lembrete de mensalidade',
+      confirmacao: 'Selecione os alunos para confirmar a aula de hoje',
+      boasvindas: 'Selecione os novos alunos para mensagem de boas-vindas',
+      vencido: 'Selecione os alunos com mensalidade vencida'
+    };
+    
+    title.textContent = templateLabels[template];
+    hint.textContent = hints[template];
+    templateInput.value = template;
+    selectAll.checked = false;
+    
+    // Render lista
+    const diasLabels = { seg: 'Seg', ter: 'Ter', qua: 'Qua', qui: 'Qui', sex: 'Sex', sab: 'Sáb', dom: 'Dom' };
+    
+    list.innerHTML = elegiveis.map(a => {
+      const status = getStatusInfo(a);
+      let statusClass = status.class;
+      let statusLabel = status.label;
+      
+      if (status.vencido) { statusClass = 'vencido'; statusLabel = 'Vencido'; }
+      else if (status.dias === 0) { statusClass = 'vence-hoje'; statusLabel = 'Vence hoje'; }
+      
+      const horarioStr = a.horario ? ` · ${a.horario.slice(0,5)}` : '';
+      const diasStr = a.dias?.length ? a.dias.map(d => diasLabels[d]).join(', ') : '—';
+      
+      return `
+        <div class="select-aluno-item" data-id="${a.id}">
+          <label>
+            <input type="checkbox" name="alunoIds" value="${a.id}" class="select-aluno-checkbox" />
+            <div class="select-aluno-avatar">${getInitials(a.nome)}</div>
+            <div class="select-aluno-info">
+              <div class="select-aluno-nome">${a.nome}</div>
+              <div class="select-aluno-meta">
+                <span>${a.modalidade}${horarioStr}</span>
+                <span>${diasStr}</span>
+                <span class="aluno-status ${statusClass}">${statusLabel}</span>
+              </div>
+            </div>
+          </label>
+        </div>
+      `;
+    }).join('');
+    
+    // Select all functionality
+    selectAll.onchange = () => {
+      list.querySelectorAll('input[name="alunoIds"]').forEach(cb => {
+        cb.checked = selectAll.checked;
+        cb.closest('.select-aluno-item').classList.toggle('selected', selectAll.checked);
+      });
+    };
+    
+    // Individual checkboxes
+    list.querySelectorAll('input[name="alunoIds"]').forEach(cb => {
+      cb.onchange = () => {
+        cb.closest('.select-aluno-item').classList.toggle('selected', cb.checked);
+        // Update select all state
+        const allChecked = list.querySelectorAll('input[name="alunoIds"]:checked').length === elegiveis.length;
+        selectAll.checked = allChecked;
+      };
+    });
+    
+    modal.showModal();
+  }
+
+  // Handle form submit
+  document.getElementById('selectAlunosForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const template = document.getElementById('selectAlunosTemplate').value;
+    const selectedIds = Array.from(document.querySelectorAll('#selectAlunosList input[name="alunoIds"]:checked')).map(cb => cb.value);
+    
+    if (!selectedIds.length) {
+      alert('Selecione pelo menos um aluno.');
+      return;
+    }
+    
+    const modal = document.getElementById('selectAlunosModal');
+    modal.close();
+    
+    // Envia para selecionados
     let count = 0;
-    ativos.forEach(aluno => {
+    selectedIds.forEach(id => {
+      const aluno = alunos.find(a => a.id === id);
+      if (!aluno) return;
       const status = getStatusInfo(aluno);
-      let msg = '';
-      
-      if (template === 'confirmacao' && !hasClassToday(aluno)) return;
-      if (template === 'vencido' && !status.vencido) return;
-      
-      msg = renderTemplate(msgTemplates[template], aluno, status);
-      
+      const msg = renderTemplate(msgTemplates[template], aluno, status);
       if (msg) {
         setTimeout(() => window.open(buildWhatsAppUrl(aluno.whatsapp, msg), '_blank'), count * 300);
         count++;
       }
     });
-    if (count === 0) alert('Nenhum aluno corresponde a este filtro no momento.');
-  }
+  });
+
+  // Close handlers
+  document.querySelector('#selectAlunosModal .modal-close').addEventListener('click', () => {
+    document.getElementById('selectAlunosModal').close();
+  });
+  document.querySelector('#selectAlunosModal [value="cancel"]').addEventListener('click', () => {
+    document.getElementById('selectAlunosModal').close();
+  });
 
   /* ---- Modal Config Professor ---- */
   const configProfModal = document.getElementById('configProfModal');
