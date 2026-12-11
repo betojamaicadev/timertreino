@@ -943,23 +943,12 @@
   <section id="painel" class="screen" hidden>
     <header class="screen-header">
       <h1>Painel</h1>
-      <button type="button" class="btn-icon" id="configMsgBtn" title="Personalizar mensagens">⚙️</button>
+      <div style="display:flex; gap:var(--s-1);">
+        <button type="button" class="btn-icon" id="configProfBtn" title="Configurações do Professor">👤</button>
+        <button type="button" class="btn-icon" id="configMsgBtn" title="Personalizar mensagens">⚙️</button>
+      </div>
     </header>
     <div class="config">
-      <!-- Configurações do Professor -->
-      <div class="field-label">Configurações do Professor</div>
-      <div class="professor-config">
-        <div class="field">
-          <label class="field-label">Seu Nome</label>
-          <input type="text" id="profNome" placeholder="Mauricio Silva" />
-        </div>
-        <div class="field">
-          <label class="field-label">Chave Pix</label>
-          <input type="text" id="profPix" placeholder="(11) 99999-9999 ou email@dominio.com" />
-        </div>
-        <button type="button" class="btn-main" id="saveProfConfig" style="margin-top: var(--s-2); width: 100%;">Salvar Configurações</button>
-      </div>
-
       <div class="field-label">Resumo</div>
       <div class="painel-cards" id="painelCards">
         <div class="card">
@@ -1021,6 +1010,33 @@
         </button>
       </div>
     </div>
+
+    <!-- Modal Config Professor -->
+    <dialog id="configProfModal" class="modal">
+      <form id="configProfForm" method="dialog">
+        <header class="modal-header">
+          <h2>Configurações do Professor</h2>
+          <button type="button" class="modal-close" value="cancel">✕</button>
+        </header>
+        <div class="modal-body">
+          <div class="field">
+            <label class="field-label">Seu Nome</label>
+            <input type="text" id="profNome" placeholder="Mauricio Silva" />
+          </div>
+          <div class="field">
+            <label class="field-label">Chave Pix</label>
+            <input type="text" id="profPix" placeholder="(11) 99999-9999 ou email@dominio.com" />
+            <small style="display:block; margin-top:4px; color:var(--text-tertiary); font-size:var(--text-2xs)">
+              Telefone, email, CPF ou chave aleatória
+            </small>
+          </div>
+        </div>
+        <footer class="modal-footer">
+          <button type="button" class="btn-ghost" value="cancel">Cancelar</button>
+          <button type="submit" class="btn-main">Salvar</button>
+        </footer>
+      </form>
+    </dialog>
 
     <!-- Modal Config Mensagens -->
     <dialog id="configMsgModal" class="modal">
@@ -1959,6 +1975,25 @@
     if (count === 0) alert('Nenhum aluno corresponde a este filtro no momento.');
   }
 
+  /* ---- Modal Config Professor ---- */
+  const configProfModal = document.getElementById('configProfModal');
+  const configProfForm = document.getElementById('configProfForm');
+
+  document.getElementById('configProfBtn').addEventListener('click', () => {
+    loadProfConfig();
+    configProfModal.showModal();
+  });
+
+  configProfForm.addEventListener('submit', e => {
+    e.preventDefault();
+    saveProfConfig();
+    configProfModal.close();
+    alert('Configurações salvas!');
+  });
+
+  configProfModal.querySelector('.modal-close').addEventListener('click', () => configProfModal.close());
+  configProfModal.querySelector('[value="cancel"]').addEventListener('click', () => configProfModal.close());
+
   /* ---- Modal Config Mensagens ---- */
   const configMsgModal = document.getElementById('configMsgModal');
   const configMsgForm = document.getElementById('configMsgForm');
@@ -1966,11 +2001,6 @@
   document.getElementById('configMsgBtn').addEventListener('click', () => {
     loadMsgTemplates();
     configMsgModal.showModal();
-  });
-
-  document.getElementById('saveProfConfig').addEventListener('click', () => {
-    saveProfConfig();
-    alert('Configurações salvas!');
   });
 
   configMsgForm.addEventListener('submit', e => {
