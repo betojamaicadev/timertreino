@@ -992,6 +992,9 @@
         <button type="button" class="acao-btn" data-acao="limpar">
           <span>🗑️</span> Limpar Tudo
         </button>
+        <button type="button" class="acao-btn" data-acao="atualizar" id="checkUpdateBtn">
+          <span>🔄</span> Verificar Atualização
+        </button>
       </div>
 
       <div class="field-label" style="margin-top: var(--s-6)">Mensagens do WhatsApp</div>
@@ -2100,6 +2103,63 @@
       }
     }
   });
+
+  // Verificar atualização do app
+  document.getElementById('checkUpdateBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('checkUpdateBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳</span> Verificando...';
+
+    if ('serviceWorker' in navigator) {
+      const registration = await navigator.serviceWorker.ready;
+      
+      // Tenta atualizar o service worker
+      try {
+        await registration.update();
+      } catch (e) {}
+
+      // Verifica se há nova versão via message channel
+      const hasUpdate = await new Promise(resolve => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = e => resolve(e.data.hasUpdate);
+        registration.active?.postMessage('checkUpdate', [channel.port2]);
+        
+        // Timeout fallback
+        setTimeout(() => resolve(false), 3000);
+      });
+
+      if (hasUpdate || registration.waiting) {
+        if (confirm('Nova versão disponível! Atualizar agora?')) {
+          if (registration.waiting) {
+            registration.waiting.postMessage('skipWaiting');
+          }
+          window.location.reload();
+        } else {
+          btn.disabled = false;
+          btn.innerHTML = '<span>🔄</span> Verificar Atualização';
+        }
+      } else {
+        alert('Você já está na versão mais recente! ✅');
+        btn.disabled = false;
+        btn.innerHTML = '<span>🔄</span> Verificar Atualização';
+      }
+    } else {
+      // Fallback: recarrega a página
+      if (confirm('Verificar atualização recarregando a página?')) {
+        window.location.reload();
+      }
+      btn.disabled = false;
+      btn.innerHTML = '<span>🔄</span> Verificar Atualização';
+    }
+  });
+
+  // Auto-check on load (silencioso)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // Controller mudou = nova versão ativada
+      window.location.reload();
+    });
+  }
 
   /* ------------------------------------------------------- Init */
   loadAlunos();
