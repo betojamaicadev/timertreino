@@ -946,6 +946,20 @@
       <button type="button" class="btn-icon" id="configMsgBtn" title="Personalizar mensagens">⚙️</button>
     </header>
     <div class="config">
+      <!-- Configurações do Professor -->
+      <div class="field-label">Configurações do Professor</div>
+      <div class="professor-config">
+        <div class="field">
+          <label class="field-label">Seu Nome</label>
+          <input type="text" id="profNome" placeholder="Mauricio Silva" />
+        </div>
+        <div class="field">
+          <label class="field-label">Chave Pix</label>
+          <input type="text" id="profPix" placeholder="(11) 99999-9999 ou email@dominio.com" />
+        </div>
+        <button type="button" class="btn-main" id="saveProfConfig" style="margin-top: var(--s-2); width: 100%;">Salvar Configurações</button>
+      </div>
+
       <div class="field-label">Resumo</div>
       <div class="painel-cards" id="painelCards">
         <div class="card">
@@ -1831,9 +1845,35 @@
   }
 
   /* ------------------------------------------------------- WhatsApp Integration */
-  const PROFESSOR_NOME = 'Mauricio Silva';
-  const PROFESSOR_PIX = '(11) 99999-9999'; // TODO: tornar configurável
+  const PROF_CONFIG_KEY = 'sino_prof_config_v1';
   const MSG_STORAGE_KEY = 'sino_msg_templates_v1';
+
+  // Configuração padrão do professor
+  const DEFAULT_PROF_CONFIG = {
+    nome: 'Mauricio Silva',
+    pix: '(11) 99999-9999'
+  };
+
+  let profConfig = { ...DEFAULT_PROF_CONFIG };
+
+  function loadProfConfig() {
+    try {
+      const data = localStorage.getItem(PROF_CONFIG_KEY);
+      if (data) {
+        const saved = JSON.parse(data);
+        profConfig = { ...DEFAULT_PROF_CONFIG, ...saved };
+      }
+    } catch (e) { profConfig = { ...DEFAULT_PROF_CONFIG }; }
+    // Preenche os campos
+    document.getElementById('profNome').value = profConfig.nome;
+    document.getElementById('profPix').value = profConfig.pix;
+  }
+
+  function saveProfConfig() {
+    profConfig.nome = document.getElementById('profNome').value.trim() || DEFAULT_PROF_CONFIG.nome;
+    profConfig.pix = document.getElementById('profPix').value.trim() || DEFAULT_PROF_CONFIG.pix;
+    localStorage.setItem(PROF_CONFIG_KEY, JSON.stringify(profConfig));
+  }
 
   // Templates padrão (fallback)
   const DEFAULT_TEMPLATES = {
@@ -1864,6 +1904,9 @@
     localStorage.setItem(MSG_STORAGE_KEY, JSON.stringify(msgTemplates));
   }
 
+  function getProfessorNome() { return profConfig.nome; }
+  function getProfessorPix() { return profConfig.pix; }
+
   function renderTemplate(template, aluno, status) {
     const primeiroNome = aluno.nome.split(' ')[0];
     const diasLabels = { seg: 'Seg', ter: 'Ter', qua: 'Qua', qui: 'Qui', sex: 'Sex', sab: 'Sáb', dom: 'Dom' };
@@ -1875,8 +1918,8 @@
       .replace(/{modalidade}/g, aluno.modalidade)
       .replace(/{valor}/g, formatCurrency(aluno.valor))
       .replace(/{vencimento}/g, aluno.vencimento)
-      .replace(/{pix}/g, PROFESSOR_PIX)
-      .replace(/{professor}/g, PROFESSOR_NOME)
+      .replace(/{pix}/g, getProfessorPix())
+      .replace(/{professor}/g, getProfessorNome())
       .replace(/{dias}/g, diasStr)
       .replace(/{horario}/g, horarioStr);
   }
@@ -1923,6 +1966,11 @@
   document.getElementById('configMsgBtn').addEventListener('click', () => {
     loadMsgTemplates();
     configMsgModal.showModal();
+  });
+
+  document.getElementById('saveProfConfig').addEventListener('click', () => {
+    saveProfConfig();
+    alert('Configurações salvas!');
   });
 
   configMsgForm.addEventListener('submit', e => {
@@ -2025,6 +2073,7 @@
 
   /* ------------------------------------------------------- Init */
   loadAlunos();
+  loadProfConfig();
   loadMsgTemplates();
   renderAlunos();
   updatePainel();
