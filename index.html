@@ -1297,10 +1297,29 @@
         </div>
         <footer class="modal-footer">
           <button type="button" class="btn-ghost" value="cancel">Cancelar</button>
-          <button type="submit" class="btn-main" id="confirmSelectAlunos">Enviar para Selecionados</button>
+          <button type="submit" class="btn-main" id="confirmSelectAlunos">Começar Envio</button>
         </footer>
         <input type="hidden" name="template" id="selectAlunosTemplate" />
       </form>
+    </dialog>
+
+    <!-- Modal Fila de Envio WhatsApp (um por vez) -->
+    <dialog id="waQueueModal" class="modal">
+      <header class="modal-header">
+        <h2>Enviar Mensagens</h2>
+        <button type="button" class="modal-close" id="waQueueClose">✕</button>
+      </header>
+      <div class="modal-body">
+        <p id="waQueueProgress" style="font-size:var(--text-xs);color:var(--text-tertiary);margin-bottom:var(--s-2)"></p>
+        <p style="font-size:var(--text-base);margin:0 0 var(--s-2)"><strong id="waQueueAlunoNome"></strong></p>
+        <p id="waQueueAlunoMeta" style="font-size:var(--text-sm);color:var(--text-tertiary);margin:0 0 var(--s-4)"></p>
+        <p style="font-size:var(--text-xs);color:var(--text-tertiary);margin:0">O WhatsApp abre um aluno por vez. Toque em <b>Abrir no WhatsApp</b>, envie a mensagem e volte que o próximo já aparece aqui.</p>
+      </div>
+      <footer class="modal-footer" style="flex-wrap:wrap">
+        <button type="button" class="btn-ghost" id="waQueueCancel">Cancelar envio</button>
+        <button type="button" class="btn-ghost" id="waQueueSkip">Pular</button>
+        <button type="button" class="btn-main" id="waQueueOpen" style="flex:1">Abrir no WhatsApp</button>
+      </footer>
     </dialog>
   </section>
 
@@ -2283,6 +2302,63 @@
     modal.showModal();
   }
 
+  /* ---- Envio guiado no WhatsApp (um por vez) ----
+     O wa.me só abre 1 conversa por vez e o iOS bloqueia
+     window.open em sequência. Então mostramos um aluno por
+     vez: abre no WhatsApp, volta, próximo já está pronto. */
+  const waQueue = { template: null, ids: [], index: 0, sent: 0 };
+  const waQueueModal = document.getElementById('waQueueModal');
+
+  function waQueueRender() {
+    const i = waQueue.index;
+    const aluno = alunos.find(a => a.id === waQueue.ids[i]);
+    if (!aluno) { waQueueSkip(); return; }
+    document.getElementById('waQueueProgress').textContent =
+      `${i + 1} de ${waQueue.ids.length}` + (waQueue.sent ? ` · ${waQueue.sent} enviado(s)` : '');
+    document.getElementById('waQueueAlunoNome').textContent = aluno.nome;
+    const hor = aluno.horario ? ` · ${aluno.horario.slice(0,5)}` : '';
+    document.getElementById('waQueueAlunoMeta').textContent = aluno.modalidade + hor;
+    document.getElementById('waQueueOpen').textContent = `Abrir no WhatsApp (${i + 1}/${waQueue.ids.length})`;
+  }
+
+  function waQueueOpenWhatsApp() {
+    const aluno = alunos.find(a => a.id === waQueue.ids[waQueue.index]);
+    if (!aluno) return;
+    waQueue.sent++;
+    const msg = renderTemplate(msgTemplates[waQueue.template], aluno, getStatusInfo(aluno));
+    window.open(buildWhatsAppUrl(aluno.whatsapp, msg), '_blank');
+    waQueue.index++;
+    /* Se houver próximo, o modal já mostra; ao voltar ao app
+       continua de onde parou. Se for o último, encerra. */
+    if (waQueue.index >= waQueue.ids.length) {
+      setTimeout(() => waQueueFinish(), 600);
+    } else {
+      waQueueRender();
+    }
+  }
+
+  function waQueueSkip() {
+    waQueue.index++;
+    if (waQueue.index >= waQueue.ids.length) waQueueFinish();
+    else waQueueRender();
+  }
+
+  function waQueueFinish() {
+    if (waQueueModal.open) waQueueModal.close();
+    if (waQueue.sent) alert(`Concluído! ${waQueue.sent} mensagem(ns) enviada(s). ✅`);
+    waQueue.template = null; waQueue.ids = []; waQueue.index = 0; waQueue.sent = 0;
+  }
+
+  function waQueueCancel() {
+    if (waQueue.sent) { waQueueFinish(); return; }
+    if (confirm('Cancelar o envio? Nenhuma mensagem foi aberta ainda.')) waQueueFinish();
+  }
+
+  document.getElementById('waQueueOpen').addEventListener('click', waQueueOpenWhatsApp);
+  document.getElementById('waQueueSkip').addEventListener('click', waQueueSkip);
+  document.getElementById('waQueueCancel').addEventListener('click', waQueueCancel);
+  document.getElementById('waQueueClose').addEventListener('click', waQueueCancel);
+
   // Handle form submit
   document.getElementById('selectAlunosForm').addEventListener('submit', e => {
     e.preventDefault();
@@ -2294,21 +2370,14 @@
       return;
     }
     
-    const modal = document.getElementById('selectAlunosModal');
-    modal.close();
+    document.getElementById('selectAlunosModal').close();
     
-    // Envia para selecionados
-    let count = 0;
-    selectedIds.forEach(id => {
-      const aluno = alunos.find(a => a.id === id);
-      if (!aluno) return;
-      const status = getStatusInfo(aluno);
-      const msg = renderTemplate(msgTemplates[template], aluno, status);
-      if (msg) {
-        setTimeout(() => window.open(buildWhatsAppUrl(aluno.whatsapp, msg), '_blank'), count * 300);
-        count++;
-      }
-    });
+    waQueue.template = template;
+    waQueue.ids = selectedIds;
+    waQueue.index = 0;
+    waQueue.sent = 0;
+    waQueueRender();
+    waQueueModal.showModal();
   });
 
   // Close handlers
