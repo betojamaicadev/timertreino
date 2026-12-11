@@ -678,7 +678,7 @@
   .modal-body { padding: var(--s-4); overflow-y: auto; max-height: 60vh; }
   .modal-body .field { margin-bottom: var(--s-3); }
   .modal-body label.field-label { display: block; }
-  .modal-body input, .modal-body select {
+  .modal-body input, .modal-body select, .modal-body textarea {
     width: 100%;
     height: 44px;
     border: 1px solid var(--border);
@@ -688,6 +688,20 @@
     font-family: inherit;
     font-size: var(--text-base);
     padding: 0 var(--s-3);
+  }
+  .modal-body textarea {
+    height: auto;
+    min-height: 80px;
+    padding: var(--s-3);
+    resize: vertical;
+    line-height: 1.5;
+  }
+  .modal-body code {
+    background: var(--surface-hover);
+    padding: 2px 6px;
+    border-radius: var(--s-1);
+    font-size: var(--text-2xs);
+    color: var(--accent);
   }
   .modal-body input:focus, .modal-body select:focus { outline: 0; border-color: var(--accent); }
   .dias-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s-1); }
@@ -929,6 +943,7 @@
   <section id="painel" class="screen" hidden>
     <header class="screen-header">
       <h1>Painel</h1>
+      <button type="button" class="btn-icon" id="configMsgBtn" title="Personalizar mensagens">⚙️</button>
     </header>
     <div class="config">
       <div class="field-label">Resumo</div>
@@ -992,6 +1007,42 @@
         </button>
       </div>
     </div>
+
+    <!-- Modal Config Mensagens -->
+    <dialog id="configMsgModal" class="modal">
+      <form id="configMsgForm" method="dialog">
+        <header class="modal-header">
+          <h2>Personalizar Mensagens</h2>
+          <button type="button" class="modal-close" value="cancel">✕</button>
+        </header>
+        <div class="modal-body">
+          <p style="font-size:var(--text-xs);color:var(--text-tertiary);margin-bottom:var(--s-4)">
+            Variáveis disponíveis: <code>{nome}</code> <code>{modalidade}</code> <code>{valor}</code> <code>{vencimento}</code> <code>{pix}</code> <code>{professor}</code> <code>{dias}</code> <code>{horario}</code>
+          </p>
+          <div class="field">
+            <label class="field-label">💰 Cobrar Mensalidade</label>
+            <textarea name="cobranca" id="msgCobranca" rows="3" placeholder="Template para cobrança..."></textarea>
+          </div>
+          <div class="field">
+            <label class="field-label">✅ Confirmar Aula</label>
+            <textarea name="confirmacao" id="msgConfirmacao" rows="3" placeholder="Template para confirmação..."></textarea>
+          </div>
+          <div class="field">
+            <label class="field-label">👋 Boas-vindas</label>
+            <textarea name="boasvindas" id="msgBoasvindas" rows="3" placeholder="Template para boas-vindas..."></textarea>
+          </div>
+          <div class="field">
+            <label class="field-label">🚨 Aluno Vencido</label>
+            <textarea name="vencido" id="msgVencido" rows="3" placeholder="Template para vencidos..."></textarea>
+          </div>
+        </div>
+        <footer class="modal-footer">
+          <button type="button" class="btn-ghost" value="cancel">Cancelar</button>
+          <button type="button" class="btn-ghost" id="resetMsgBtn">Restaurar Padrão</button>
+          <button type="submit" class="btn-main">Salvar</button>
+        </footer>
+      </form>
+    </dialog>
   </section>
 
   <!-- Navegação -->
@@ -1782,6 +1833,53 @@
   /* ------------------------------------------------------- WhatsApp Integration */
   const PROFESSOR_NOME = 'Mauricio Silva';
   const PROFESSOR_PIX = '(11) 99999-9999'; // TODO: tornar configurável
+  const MSG_STORAGE_KEY = 'sino_msg_templates_v1';
+
+  // Templates padrão (fallback)
+  const DEFAULT_TEMPLATES = {
+    cobranca: 'Olá {nome}! Lembrete: sua mensalidade do {modalidade} (R$ {valor}) vence dia {vencimento}. Pix: {pix}. Obrigado! 🥊',
+    confirmacao: 'Olá {nome}! Confirmando aula de {modalidade} hoje{horario}. Nos vemos lá! 🥊',
+    boasvindas: 'Olá {nome}! Seja bem-vindo(a) ao time do {professor}! Sua aula de {modalidade} está confirmada{dias}{horario}. Qualquer dúvida, é só chamar! 🥊',
+    vencido: 'Olá {nome}! Sua mensalidade do {modalidade} (R$ {valor}) está vencida desde o dia {vencimento}. Por favor, regularize via Pix: {pix}. Obrigado! 🥊'
+  };
+
+  let msgTemplates = { ...DEFAULT_TEMPLATES };
+
+  function loadMsgTemplates() {
+    try {
+      const data = localStorage.getItem(MSG_STORAGE_KEY);
+      if (data) {
+        const saved = JSON.parse(data);
+        msgTemplates = { ...DEFAULT_TEMPLATES, ...saved };
+      }
+    } catch (e) { msgTemplates = { ...DEFAULT_TEMPLATES }; }
+    // Preenche o modal
+    document.getElementById('msgCobranca').value = msgTemplates.cobranca;
+    document.getElementById('msgConfirmacao').value = msgTemplates.confirmacao;
+    document.getElementById('msgBoasvindas').value = msgTemplates.boasvindas;
+    document.getElementById('msgVencido').value = msgTemplates.vencido;
+  }
+
+  function saveMsgTemplates() {
+    localStorage.setItem(MSG_STORAGE_KEY, JSON.stringify(msgTemplates));
+  }
+
+  function renderTemplate(template, aluno, status) {
+    const primeiroNome = aluno.nome.split(' ')[0];
+    const diasLabels = { seg: 'Seg', ter: 'Ter', qua: 'Qua', qui: 'Qui', sex: 'Sex', sab: 'Sáb', dom: 'Dom' };
+    const diasStr = aluno.dias?.length ? ` nos dias ${aluno.dias.map(d => diasLabels[d]).join(', ')}` : '';
+    const horarioStr = aluno.horario ? ` às ${aluno.horario.slice(0,5)}` : '';
+    
+    return template
+      .replace(/{nome}/g, primeiroNome)
+      .replace(/{modalidade}/g, aluno.modalidade)
+      .replace(/{valor}/g, formatCurrency(aluno.valor))
+      .replace(/{vencimento}/g, aluno.vencimento)
+      .replace(/{pix}/g, PROFESSOR_PIX)
+      .replace(/{professor}/g, PROFESSOR_NOME)
+      .replace(/{dias}/g, diasStr)
+      .replace(/{horario}/g, horarioStr);
+  }
 
   function buildWhatsAppUrl(phone, message) {
     const cleanPhone = '55' + formatPhone(phone);
@@ -1792,8 +1890,7 @@
   function openAlunoWhatsApp(id) {
     const aluno = alunos.find(a => a.id === id);
     if (!aluno) return;
-    const status = getStatusInfo(aluno);
-    const msg = `Olá ${aluno.nome.split(' ')[0]}! Passando para lembrar que sua mensalidade do ${aluno.modalidade} no valor de R$ ${formatCurrency(aluno.valor)} vence no dia ${aluno.vencimento}. Chave Pix: ${PROFESSOR_PIX}. Bom treino! 🥊`;
+    const msg = renderTemplate(msgTemplates.cobranca, aluno);
     window.open(buildWhatsAppUrl(aluno.whatsapp, msg), '_blank');
   }
 
@@ -1803,26 +1900,14 @@
     
     let count = 0;
     ativos.forEach(aluno => {
-      let msg = '';
       const status = getStatusInfo(aluno);
-      const primeiroNome = aluno.nome.split(' ')[0];
+      let msg = '';
       
-      switch (template) {
-        case 'cobranca':
-          msg = `Olá ${primeiroNome}! Lembrete: sua mensalidade do ${aluno.modalidade} (R$ ${formatCurrency(aluno.valor)}) vence dia ${aluno.vencimento}. Pix: ${PROFESSOR_PIX}. Obrigado! 🥊`;
-          break;
-        case 'confirmacao':
-          if (!hasClassToday(aluno)) return;
-          msg = `Olá ${primeiroNome}! Confirmando aula de ${aluno.modalidade} hoje${aluno.horario ? ` às ${aluno.horario.slice(0,5)}` : ''}. Nos vemos lá! 🥊`;
-          break;
-        case 'boasvindas':
-          msg = `Olá ${primeiroNome}! Seja bem-vindo(a) ao time do ${PROFESSOR_NOME}! Sua aula de ${aluno.modalidade} está confirmada${aluno.dias.length ? ` nos dias ${aluno.dias.map(d=>({seg:'Seg',ter:'Ter',qua:'Qua',qui:'Qui',sex:'Sex',sab:'Sáb',dom:'Dom'}[d])).join(', ')}` : ''}${aluno.horario ? ` às ${aluno.horario.slice(0,5)}` : ''}. Qualquer dúvida, é só chamar! 🥊`;
-          break;
-        case 'vencido':
-          if (!status.vencido) return;
-          msg = `Olá ${primeiroNome}! Sua mensalidade do ${aluno.modalidade} (R$ ${formatCurrency(aluno.valor)}) está vencida desde o dia ${aluno.vencimento}. Por favor, regularize via Pix: ${PROFESSOR_PIX}. Obrigado! 🥊`;
-          break;
-      }
+      if (template === 'confirmacao' && !hasClassToday(aluno)) return;
+      if (template === 'vencido' && !status.vencido) return;
+      
+      msg = renderTemplate(msgTemplates[template], aluno, status);
+      
       if (msg) {
         setTimeout(() => window.open(buildWhatsAppUrl(aluno.whatsapp, msg), '_blank'), count * 300);
         count++;
@@ -1830,6 +1915,37 @@
     });
     if (count === 0) alert('Nenhum aluno corresponde a este filtro no momento.');
   }
+
+  /* ---- Modal Config Mensagens ---- */
+  const configMsgModal = document.getElementById('configMsgModal');
+  const configMsgForm = document.getElementById('configMsgForm');
+
+  document.getElementById('configMsgBtn').addEventListener('click', () => {
+    loadMsgTemplates();
+    configMsgModal.showModal();
+  });
+
+  configMsgForm.addEventListener('submit', e => {
+    e.preventDefault();
+    msgTemplates.cobranca = document.getElementById('msgCobranca').value.trim() || DEFAULT_TEMPLATES.cobranca;
+    msgTemplates.confirmacao = document.getElementById('msgConfirmacao').value.trim() || DEFAULT_TEMPLATES.confirmacao;
+    msgTemplates.boasvindas = document.getElementById('msgBoasvindas').value.trim() || DEFAULT_TEMPLATES.boasvindas;
+    msgTemplates.vencido = document.getElementById('msgVencido').value.trim() || DEFAULT_TEMPLATES.vencido;
+    saveMsgTemplates();
+    configMsgModal.close();
+    alert('Mensagens salvas!');
+  });
+
+  document.getElementById('resetMsgBtn').addEventListener('click', () => {
+    if (confirm('Restaurar todos os templates para o padrão?')) {
+      msgTemplates = { ...DEFAULT_TEMPLATES };
+      saveMsgTemplates();
+      loadMsgTemplates();
+    }
+  });
+
+  configMsgModal.querySelector('.modal-close').addEventListener('click', () => configMsgModal.close());
+  configMsgModal.querySelector('[value="cancel"]').addEventListener('click', () => configMsgModal.close());
 
   document.querySelectorAll('.template-btn').forEach(btn => {
     btn.addEventListener('click', () => sendTemplate(btn.dataset.template));
@@ -1909,6 +2025,7 @@
 
   /* ------------------------------------------------------- Init */
   loadAlunos();
+  loadMsgTemplates();
   renderAlunos();
   updatePainel();
 })();
