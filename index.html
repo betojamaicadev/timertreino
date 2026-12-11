@@ -754,14 +754,49 @@
   .dias-grid label.checked { background: rgba(255,255,255,.12); border-color: var(--accent); color: var(--accent); }
   .modal-footer { display: flex; justify-content: flex-end; gap: var(--s-2); padding: var(--s-4); border-top: 1px solid var(--border); flex-shrink: 0; }
 
-  /* Mobile-first modal adjustments */
-  @media (max-width: 380px) {
-    .modal { max-width: 96vw; max-height: 95vh; border-radius: var(--s-3); }
-    .modal-header { padding: var(--s-3); }
+  /* Mobile-first modal adjustments - iPhone SE, 13 mini, Dynamic Island */
+  @media (max-width: 390px) {
+    .modal { 
+      max-width: 100vw; 
+      max-height: 100vh; 
+      border-radius: 0; 
+      height: 100vh;
+      height: 100dvh; /* dynamic viewport height */
+    }
+    .modal-header { 
+      padding: var(--s-3) var(--s-3) var(--s-3) calc(var(--s-3) + env(safe-area-inset-left)); 
+      padding-right: calc(var(--s-3) + env(safe-area-inset-right));
+    }
     .modal-header h2 { font-size: var(--text-base); }
-    .modal-body { padding: var(--s-3); max-height: calc(95vh - 100px); }
-    .modal-footer { padding: var(--s-3); gap: var(--s-1); }
-    .modal-footer button { padding: 0 var(--s-2); font-size: var(--text-sm); }
+    .modal-body { 
+      padding: var(--s-3) calc(var(--s-3) + env(safe-area-inset-left)) calc(var(--s-3) + env(safe-area-inset-bottom)) calc(var(--s-3) + env(safe-area-inset-right)); 
+      max-height: calc(100dvh - 100px); 
+      -webkit-overflow-scrolling: touch;
+    }
+    .modal-footer { 
+      padding: var(--s-3) calc(var(--s-3) + env(safe-area-inset-left)) calc(var(--s-3) + env(safe-area-inset-bottom)) calc(var(--s-3) + env(safe-area-inset-right)); 
+      gap: var(--s-2); 
+      flex-wrap: wrap;
+    }
+    .modal-footer button { 
+      padding: 0 var(--s-3); 
+      font-size: var(--text-sm); 
+      min-height: 44px;
+      flex: 1;
+    }
+    .modal-close { width: 44px; height: 44px; }
+  }
+
+  /* Extra small (iPhone SE 1st/2nd gen ~320px) */
+  @media (max-width: 330px) {
+    .modal-header h2 { font-size: var(--text-sm); }
+    .modal-body { padding: var(--s-2); max-height: calc(100dvh - 90px); }
+    .modal-body .field { margin-bottom: var(--s-2); }
+    .select-aluno-item { padding: var(--s-2); gap: var(--s-1); }
+    .select-aluno-avatar { width: 28px; height: 28px; font-size: var(--text-2xs); }
+    .select-aluno-nome { font-size: var(--text-sm); }
+    .select-aluno-meta { gap: var(--s-1); font-size: var(--text-2xs); }
+    #selectAlunosHint { font-size: var(--text-2xs) !important; }
   }
 
   /* ------------------------------------------------------- Painel Cards */
@@ -798,35 +833,40 @@
     gap: var(--s-1);
     margin-top: var(--s-2);
   }
+  /* ------------------------------------------------------- Select Alunos Modal */
   .select-alunos-list {
     display: flex;
     flex-direction: column;
-    gap: var(--s-1);
-    margin-top: var(--s-2);
-    max-height: 50vh;
+    gap: 8px;
+    margin-top: 12px;
+    max-height: 45vh;
     overflow-y: auto;
+    padding-right: 4px;
   }
   .select-aluno-item {
-    display: flex;
-    align-items: center;
-    gap: var(--s-2);
-    padding: var(--s-2) var(--s-3);
+    display: block;
+    width: 100%;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--s-3);
-    transition: background .18s ease, border-color .18s ease;
-  }
-  .select-aluno-item:has(input:checked),
-  .select-aluno-item.selected {
-    background: rgba(255,255,255,.08);
-    border-color: var(--accent);
+    border-radius: 12px;
+    margin-bottom: 4px;
   }
   .select-aluno-item label {
     display: flex;
     align-items: center;
-    gap: var(--s-2);
+    padding: 10px;
+    gap: 10px;
     width: 100%;
     cursor: pointer;
+    box-sizing: border-box;
+  }
+  .select-aluno-checkbox {
+    width: 20px !important;
+    height: 20px !important;
+    margin: 0 !important;
+    flex-shrink: 0;
+    -webkit-appearance: checkbox; /* Força estilo padrão se o iOS bugar */
+    accent-color: var(--accent);
   }
   .select-aluno-avatar {
     width: 36px;
@@ -837,30 +877,50 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: var(--text-sm);
+    font-size: 14px;
     font-weight: 700;
     flex-shrink: 0;
   }
-  .select-aluno-info { flex: 1; min-width: 0; }
-  .select-aluno-nome { font-weight: 600; font-size: var(--text-base); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .select-aluno-meta { display: flex; gap: var(--s-2); margin-top: 2px; font-size: var(--text-xs); color: var(--text-tertiary); flex-wrap: wrap; }
-  .select-aluno-checkbox {
-    width: 20px;
-    height: 20px;
-    accent-color: var(--accent);
-    flex-shrink: 0;
+  .select-aluno-info { 
+    flex: 1; 
+    min-width: 0; /* Essencial para o truncate funcionar */
+  }
+  .select-aluno-nome { 
+    font-weight: 600; 
+    font-size: 14px; 
+    white-space: nowrap; 
+    overflow: hidden; 
+    text-overflow: ellipsis; 
+    color: var(--text);
+  }
+  .select-aluno-meta { 
+    display: flex; 
+    flex-wrap: wrap;
+    gap: 4px 8px; 
+    margin-top: 2px; 
+    font-size: 11px; 
+    color: var(--text-tertiary); 
+  }
+  
+  /* Ajuste para o Checkbox global "Selecionar Todos" */
+  #selectAllAlunos {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    -webkit-appearance: checkbox;
   }
 
-  /* Mobile adjustments for select alunos */
-  @media (max-width: 380px) {
-    .select-alunos-list { gap: var(--s-1); margin-top: var(--s-1); }
-    .select-aluno-item { padding: var(--s-2); gap: var(--s-2); }
-    .select-aluno-item label { gap: var(--s-2); }
-    .select-aluno-avatar { width: 32px; height: 32px; font-size: var(--text-xs); }
-    .select-aluno-nome { font-size: var(--text-sm); }
-    .select-aluno-meta { gap: var(--s-1); font-size: var(--text-2xs); }
-    .select-aluno-checkbox { width: 18px; height: 18px; }
-    #selectAlunosHint { font-size: var(--text-2xs) !important; }
+  .select-aluno-item.selected {
+    border-color: var(--accent);
+    background: rgba(255,255,255, .05);
+  }
+
+  /* Ajustes finos para iPhones muito pequenos (SE, etc) */
+  @media (max-width: 350px) {
+    .select-aluno-avatar { width: 30px; height: 30px; font-size: 12px; }
+    .select-aluno-nome { font-size: 13px; }
+    .select-aluno-meta { font-size: 10px; }
+    .modal-header h2 { font-size: 16px; }
   }
 </style>
 </head>
