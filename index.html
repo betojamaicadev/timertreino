@@ -658,6 +658,50 @@
   .btn-icon.whatsapp:active { background: #25D366; color: var(--bg); }
   .aluno-empty { text-align: center; padding: var(--s-8); color: var(--text-tertiary); }
 
+  /* ------------------------------------------------------- Alunos de Hoje */
+  .alunos-hoje-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+  .aluno-hoje-item {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    padding: var(--s-3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--s-3);
+    transition: background .18s ease, border-color .18s ease;
+  }
+  .aluno-hoje-item:active { background: var(--surface-hover); }
+  .aluno-hoje-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-base);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .aluno-hoje-info { flex: 1; min-width: 0; }
+  .aluno-hoje-nome { font-weight: 600; font-size: var(--text-base); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .aluno-hoje-meta { display: flex; gap: var(--s-3); margin-top: 2px; font-size: var(--text-xs); color: var(--text-tertiary); flex-wrap: wrap; }
+  .aluno-hoje-status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; font-size: var(--text-2xs); font-weight: 700; text-transform: uppercase; }
+  .aluno-hoje-status.ativo { background: rgba(61, 219, 122, .15); color: #3DDB7A; }
+  .aluno-hoje-status.pausado { background: rgba(245, 183, 60, .15); color: #F5B73C; }
+  .aluno-hoje-status.vencido { background: rgba(255, 90, 76, .15); color: #FF5A4C; }
+  .aluno-hoje-status.vence-hoje { background: rgba(245, 183, 60, .15); color: #F5B73C; }
+  .aluno-hoje-actions { display: flex; gap: var(--s-1); }
+  .aluno-hoje-empty { text-align: center; padding: var(--s-6); color: var(--text-tertiary); font-size: var(--text-sm); }
+
   /* ------------------------------------------------------- Modal */
   .modal {
     border: 0;
@@ -980,6 +1024,10 @@
           </div>
         </div>
       </div>
+
+      <!-- Alunos de Hoje -->
+      <div class="field-label" style="margin-top: var(--s-6)">Alunos de Hoje</div>
+      <ul id="alunosHojeList" class="alunos-hoje-list"></ul>
 
       <div class="field-label" style="margin-top: var(--s-6)">Ações Rápidas</div>
       <div class="acoes-grid" id="acoesGrid">
@@ -2048,6 +2096,83 @@
     document.getElementById('vencendoHoje').textContent = vencendoHoje;
     document.getElementById('vencidos').textContent = vencidos;
     document.getElementById('aulasHoje').textContent = aulasHoje;
+
+    // Render alunos de hoje
+    renderAlunosHoje();
+  }
+
+  function renderAlunosHoje() {
+    const list = document.getElementById('alunosHojeList');
+    const hoje = new Date().getDay();
+    const diaMap = { dom: 0, seg: 1, ter: 2, qua: 3, qui: 4, sex: 5, sab: 6 };
+    
+    const alunosHoje = alunos.filter(a => 
+      a.status === 'ativo' && a.dias?.some(d => diaMap[d] === hoje)
+    );
+
+    if (!alunosHoje.length) {
+      list.innerHTML = '<li class="aluno-hoje-empty">Nenhuma aula agendada para hoje 😌</li>';
+      return;
+    }
+
+    const diasLabels = { seg: 'Seg', ter: 'Ter', qua: 'Qua', qui: 'Qui', sex: 'Sex', sab: 'Sáb', dom: 'Dom' };
+    
+    list.innerHTML = alunosHoje.map(a => {
+      const status = getStatusInfo(a);
+      let statusClass = status.class;
+      let statusLabel = status.label;
+      
+      if (status.vencido) { statusClass = 'vencido'; statusLabel = 'Vencido'; }
+      else if (status.dias === 0) { statusClass = 'vence-hoje'; statusLabel = 'Vence hoje'; }
+      
+      const horarioStr = a.horario ? ` · ${a.horario.slice(0,5)}` : '';
+      const modalidadeStr = a.modalidade;
+      
+      return `
+        <li class="aluno-hoje-item" data-id="${a.id}">
+          <div class="aluno-hoje-avatar">${getInitials(a.nome)}</div>
+          <div class="aluno-hoje-info">
+            <div class="aluno-hoje-nome">${a.nome}</div>
+            <div class="aluno-hoje-meta">
+              <span>${modalidadeStr}${horarioStr}</span>
+              <span class="aluno-hoje-status ${statusClass}">${statusLabel}</span>
+            </div>
+          </div>
+          <div class="aluno-hoje-actions">
+            <button class="btn-icon whatsapp" data-acao="whatsapp" data-id="${a.id}" title="WhatsApp">💬</button>
+            <button class="btn-icon" data-acao="confirmar" data-id="${a.id}" title="Confirmar aula">✅</button>
+          </div>
+        </li>
+      `;
+    }).join('');
+
+    // Eventos dos botões
+    list.querySelectorAll('.btn-icon').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const id = btn.dataset.id;
+        const acao = btn.dataset.acao;
+        if (acao === 'whatsapp') openAlunoWhatsApp(id);
+        else if (acao === 'confirmar') sendTemplateForAluno('confirmacao', id);
+      });
+    });
+  }
+
+  function sendTemplateForAluno(template, alunoId) {
+    const aluno = alunos.find(a => a.id === alunoId);
+    if (!aluno) return;
+    
+    const status = getStatusInfo(aluno);
+    if (template === 'confirmacao' && !hasClassToday(aluno)) {
+      alert('Este aluno não tem aula hoje.');
+      return;
+    }
+    if (template === 'vencido' && !status.vencido) return;
+    
+    const msg = renderTemplate(msgTemplates[template], aluno, status);
+    if (msg) {
+      window.open(buildWhatsAppUrl(aluno.whatsapp, msg), '_blank');
+    }
   }
 
   /* ------------------------------------------------------- Backup / Restore */
