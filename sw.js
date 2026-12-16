@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sino-v11';
+const CACHE_NAME = 'sino-v12';
 const VERSION_URL = './version.json';
 const ASSETS = [
   './',
